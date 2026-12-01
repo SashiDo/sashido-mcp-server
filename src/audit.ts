@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash, randomUUID } from "node:crypto";
-import { SERVER_VERSION } from "./version.js";
+import { SERVER_NAME, SERVER_VERSION } from "./version.js";
 
 /**
  * The tool call an API request belongs to. Every request to the SashiDo
@@ -21,9 +21,16 @@ export function runToolCall<T>(call: ToolCall, work: () => Promise<T>): Promise<
   return calls.run(call, work);
 }
 
-/** Headers for the API, for the tool call running now (if any) */
+/**
+ * Headers for the API, for the tool call running now (if any). The
+ * User-Agent names this server: the HTTP library's own ("axios/1.13.2")
+ * is what the API would otherwise keep as the client of each request.
+ */
 export function auditHeaders(): Record<string, string> {
-  const headers: Record<string, string> = { "X-SashiDo-Client": `mcp/${SERVER_VERSION}` };
+  const headers: Record<string, string> = {
+    "X-SashiDo-Client": `mcp/${SERVER_VERSION}`,
+    "User-Agent": `${SERVER_NAME}/${SERVER_VERSION}`,
+  };
   const call = calls.getStore();
   if (call) {
     headers["X-SashiDo-MCP-Tool"] = call.tool;

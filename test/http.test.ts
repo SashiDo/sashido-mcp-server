@@ -614,11 +614,14 @@ describe("audit", () => {
     await call("list_engines", {});
     const proxied = api.requests.find((r) => r.path === "/apps/app1/parse/classes/Post")!;
     expect(proxied.headers["x-sashido-client"]).toBe(`mcp/${SERVER_VERSION}`);
+    // this server's name, not its HTTP library's or the AI client's
+    expect(proxied.headers["user-agent"]).toBe(`sashido-mcp-server/${SERVER_VERSION}`);
     expect(proxied.headers["x-sashido-mcp-tool"]).toBe("query_objects");
     expect(proxied.headers["x-sashido-mcp-client"]).toBe("cursor/1.2");
     expect(proxied.headers["x-request-id"]).toMatch(/^[0-9a-f-]{36}$/);
     const engines = api.requests.find((r) => r.path === "/products/parse-server-engines")!;
     expect(engines.headers["x-sashido-mcp-tool"]).toBe("list_engines");
+    expect(engines.headers["user-agent"]).toBe(`sashido-mcp-server/${SERVER_VERSION}`);
   });
 
   it("logs each tool call without the token or the arguments", async () => {
