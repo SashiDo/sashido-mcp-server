@@ -180,6 +180,29 @@ export interface BuildLog {
  * The SashiDo API with a personal access token. The token's scopes decide
  * what each call may do; app keys are never returned to it.
  */
+/** One note of an app's memory */
+export interface AppMemoryNote {
+  id: string;
+  kind: 'rule' | 'decision' | 'fact';
+  text: string;
+  why?: string;
+  by: { name?: string; tokenName?: string; client?: string };
+  agreed?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AppMemory {
+  notes: AppMemoryNote[];
+  rulesNeedMe: boolean;
+  limits: { maxNotes: number; maxTextLength: number };
+}
+
+export interface AppMemoryChange {
+  note?: AppMemoryNote;
+  waiting?: { requestId: string; next: string };
+}
+
 /** An app the token may ask the person for, or already reaches */
 export interface AskableApp {
   objectId: string;
@@ -711,6 +734,31 @@ export class SashidoClient {
       name: engineName,
       billingPolicy,
     });
+  }
+
+  // What is known about an app - GET /apps/{id}/memory
+  async getAppMemory(appObjectId: string): Promise<AppMemory> {
+    const response = await this.client.get<{ data: AppMemory }>(`/apps/${encodeURIComponent(appObjectId)}/memory`);
+    return response.data.data;
+  }
+
+  // Remembers one thing - POST /apps/{id}/memory
+  async addAppMemory(appObjectId: string, body: { kind: string; text: string; why?: string; agreed?: boolean }): Promise<AppMemoryChange> {
+    const response = await this.client.post<{ data: AppMemoryChange }>(`/apps/${encodeURIComponent(appObjectId)}/memory`, body);
+    return response.data.data;
+  }
+
+  // Rewrites or retires a note - PATCH /apps/{id}/memory/{noteId}
+  async reviseAppMemory(
+    appObjectId: string,
+    noteId: string,
+    body: { text?: string; why?: string; retire?: boolean; reason?: string; agreed?: boolean },
+  ): Promise<AppMemoryChange> {
+    const response = await this.client.patch<{ data: AppMemoryChange }>(
+      `/apps/${encodeURIComponent(appObjectId)}/memory/${encodeURIComponent(noteId)}`,
+      body,
+    );
+    return response.data.data;
   }
 
   // The person's apps and which of them this token reaches - GET /requests/apps

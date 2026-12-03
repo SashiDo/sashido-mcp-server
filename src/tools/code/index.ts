@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { memoryHint } from "../memory/index.js";
 import { CodeOperation } from "../../client/code.js";
 import { SashidoClient } from "../../client/sashido.js";
 import { ToolContext, ToolServer } from "../../context.js";
@@ -49,11 +50,14 @@ export function registerCodeTools(server: ToolServer, ctx: ToolContext): void {
     { appObjectId },
     async (args) => {
       const client = ctx.sashido();
-      const [draft, last] = await Promise.all([
+      const [draft, last, memory] = await Promise.all([
         client.getCodeDraft(args.appObjectId),
         client.getCodeOperation(args.appObjectId, "latest"),
+        // work in an app starts here: say that it has a memory, and its rules
+        client.getAppMemory(args.appObjectId).catch(() => null),
       ]);
-      return text(describeDraft(draft, last).join("\n"));
+      const hint = memory ? memoryHint(memory) : "";
+      return text(describeDraft(draft, last).concat(hint ? ["", hint] : []).join("\n"));
     },
   );
 

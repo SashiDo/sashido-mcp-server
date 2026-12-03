@@ -121,6 +121,11 @@ export const TOOL_POLICY: Record<string, ToolPolicy> = {
   get_object: read("data:read"),
   create_object: write("data:write"),
   create_objects: write("data:write"),
+  // the app's memory: what whoever works on it next should know. Writing
+  // it is for a token that may change the app (the API checks which).
+  get_app_memory: read("apps:read"),
+  remember: write("apps:read"),
+  revise_memory: write("apps:read"),
   // asking the person: for an app, or for a secret only they type. Asking
   // changes nothing by itself, so it is there in read-only mode too.
   request_app_access: read("apps:read"),

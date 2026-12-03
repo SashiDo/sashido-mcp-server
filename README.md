@@ -174,11 +174,12 @@ A client only sees the tools its token and options allow. The SashiDo API checks
 
 ## Tools
 
-99 tools in these groups (the names are what `features` takes):
+102 tools in these groups (the names are what `features` takes):
 
 | Group | Tools |
 |---|---|
 | `apps` | `list_apps`, `get_app`, `create_app`, `update_app_name` |
+| `memory` | `get_app_memory`, `remember`, `revise_memory`: what is known about an app across conversations and assistants: the rules its owner agreed to, decisions with their reasons, how it is built. Assistants read it first and keep it true |
 | `requests` | `request_app_access`, `request_secret`, `get_request`: what only the person decides. A token can be made to ask for each app; a secret's value is typed by the person and never passes through the assistant |
 | `audit` | `get_audit_log`: who did what and through which client (dashboard, API, MCP) |
 | `builds` | `list_builds`, `get_build_log`, `trigger_build`, `cancel_build` |
