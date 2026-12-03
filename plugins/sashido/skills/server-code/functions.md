@@ -28,7 +28,6 @@ Parse.Cloud.define("createOrder", async (request) => {
     productId: { required: true, type: String, options: (v) => v.length === 10, error: "Unknown product." },
     quantity: { required: true, type: Number, options: (v) => Number.isInteger(v) && v > 0 && v <= 100, error: "Quantity is from 1 to 100." },
   },
-  rateLimit: { requestTimeWindow: 60 * 1000, requestCount: 20, errorResponseMessage: "Too many orders. Try again in a minute." },
 });
 ```
 
@@ -36,11 +35,12 @@ Parse.Cloud.define("createOrder", async (request) => {
 - `requireAnyUserRoles: ["admin"]`, `requireAllUserRoles: [...]`: for what only some people may do.
 - `requireMaster: true`: for a function only the server or an admin tool calls.
 - `fields`: each parameter's type and rule, with the message the client can show.
-- `rateLimit`: a function that costs money or can be abused (sending, paying, signing up) gets one.
+
+**A limit on how often.** Parse Server's `rateLimit` in this object is **not enforced on SashiDo yet**: don't rely on it. A function that costs money or can be abused (sending, paying, inviting) counts for itself: keep when the user last did it (a field on a record of theirs), refuse when it is too soon, and say when they can try again.
 
 The same object works on `beforeSave` and the other triggers, with `fields` checking the object's fields.
 
-**See it refuse.** A validator is only as good as the proof that it runs: after `apply_code`, call the function not signed in and with a parameter that breaks its rule, and both must be refused. If one goes through, the app runs an image that does not pass validators on (apps built before this was fixed): do the same checks in the code's first lines, and tell the person that building the app again brings the fix.
+**See it refuse.** A validator is only as good as the proof that it runs: after `apply_code`, call the function not signed in and with a parameter that breaks its rule, and both must be refused ("Validation failed…"). If one goes through, the app runs an image that does not pass validators on (apps built before this was fixed): do the same checks in the code's first lines, and tell the person that building the app again brings the fix.
 
 ## Who the code acts as
 
