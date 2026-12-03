@@ -73,7 +73,7 @@ export function registerEnvTools(server: ToolServer, ctx: ToolContext): void {
   // Set Environment Variable
   server.tool(
     "set_env_var",
-    "Set or change an environment variable of an app (process.env in its cloud code), e.g. the key of a service the cloud code calls. The app is redeployed: follow with wait_for_deployment.",
+    "Set or change an environment variable of an app (process.env in its cloud code): configuration that is not secret, e.g. a mode, an address, a limit. Never a key, a password or a token: the person sets those themselves in the SashiDo Dashboard under Runtime › Environment Variables, so the value does not pass through you; do not ask them to tell it to you. The app is redeployed: follow with wait_for_deployment.",
     {
       appObjectId: z.string().describe("The application object ID"),
       name: z.string().describe("Environment variable name"),

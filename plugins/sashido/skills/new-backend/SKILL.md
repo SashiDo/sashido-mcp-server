@@ -44,7 +44,7 @@ Mention that a new app counts toward their plan.
 Class permissions say which kind of person may do an operation, not which object. Per-object privacy needs each object to carry who may access it (its ACL):
 
 - In the client code you write, set it when the object is saved: readable and writable by the current user, plus read access for the people it is shared with.
-- That alone trusts the client. To enforce it on the server, a `beforeSave` rule in the server code sets the owner and the access from the signed-in user, whatever the client sent. Write it only if the app's server code repository is in the workspace or the person can give you its location; it goes live with a push, then `wait_for_deployment`.
+- That alone trusts the client. To enforce it on the server, a `beforeSave` rule in the server code sets the owner and the access from the signed-in user, whatever the client sent. Write it with the `server-code` skill, which has the rule ready and the way to try it as two different users. It needs a token that may write code.
 - If you could not add the server rule, say so in the summary: "privacy is set by your app when it saves; a rule on the server that enforces it is still to add." Never report it as enforced when it is not.
 
 ## 4. Connect the project

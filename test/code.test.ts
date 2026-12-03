@@ -294,6 +294,51 @@ describe("the draft", () => {
     expect(result.content[0]!.text).toContain("apply_code");
   });
 
+  it("does not write a file that holds a secret, and says where the secret belongs", async () => {
+    const writes = () => api.requests.filter((r) => r.method === "PUT" && r.path === "/apps/app1/code/files").length;
+    const before = writes();
+    const key = "sk_live_" + "a1B2c3D4e5F6g7H8i9J0k1L2";
+    let result = await call("write_code_file", {
+      appObjectId: "app1",
+      path: "cloud/main.js",
+      content: `const stripe = require("stripe")("${key}");\n`,
+    });
+    expect(result.isError).toBe(true);
+    let said = result.content[0]!.text;
+    expect(said).toContain("Not written: cloud/main.js holds what looks like a secret (line 1: a Stripe secret key)");
+    expect(said).toContain("process.env.NAME");
+    expect(said).toContain("Runtime › Environment Variables");
+    expect(said).not.toContain(key);
+
+    result = await call("write_code_file", {
+      appObjectId: "app1",
+      path: "public/app.js",
+      content: 'Parse.initialize("appId", "jsKey");\nconst cfg = { masterKey: "g7vloKjQvugkEa0xdORRmJgmRqPOE5sQ" };\n',
+    });
+    said = result.content[0]!.text;
+    expect(said).toContain("line 2: a master key");
+    expect(said).toContain("sent to every visitor");
+    expect(writes()).toBe(before);
+
+    // ordinary code, a secret read from the environment, and a placeholder pass
+    api.answers.set("PUT /apps/app1/code/files", { data: { version: 9, path: "cloud/main.js", action: "write", size: 90 } });
+    result = await call("write_code_file", {
+      appObjectId: "app1",
+      path: "cloud/main.js",
+      content: 'const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY);\nconst password = "<set in the dashboard>";\nconst apiKey = process.env.MAIL_API_KEY;\n',
+    });
+    expect(result.isError).toBeFalsy();
+    // on purpose, after checking with the person
+    result = await call("write_code_file", {
+      appObjectId: "app1",
+      path: "cloud/tests/fixture.js",
+      content: `module.exports = "${key}";\n`,
+      allowSecretLookalike: true,
+    });
+    expect(result.isError).toBeFalsy();
+    expect(writes()).toBe(before + 2);
+  });
+
   it("passes on the API's refusal of a path", async () => {
     api.answers.set("PUT /apps/app1/code/files", new ErrorAnswer(400, { code: 330, message: "Only files under cloud/ and public/ can be written." }));
     const result = await call("write_code_file", { appObjectId: "app1", path: "../etc/passwd", content: "x" });

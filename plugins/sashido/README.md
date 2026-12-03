@@ -34,6 +34,7 @@ The plugin also teaches Claude how to do whole jobs with those tools. You don't 
 | Skill | When |
 |---|---|
 | `new-backend` | Your app needs a backend: accounts, stored data, sharing. From a plain description to a running, locked-down backend connected to your project, with typed models |
+| `server-code` | Code on the server or a website, written straight into your app without a GitHub account: tried in the running app, tested, kept when you say so. No secrets in code |
 | `ready-to-ship` | Before launch or a deploy: what must be fixed first, what should be, what is fine |
 | `diagnose` | Something is slow, failing or restarting: the cause, from metrics, errors, deployments and the code that really runs |
 | `upgrade-parse-server` | A newer Parse Server version: code first, then the version, with a way back |

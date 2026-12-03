@@ -3,6 +3,7 @@ import { CodeOperation } from "../../client/code.js";
 import { SashidoClient } from "../../client/sashido.js";
 import { ToolContext, ToolServer } from "../../context.js";
 import { findFile, withPackage } from "./files.js";
+import { findSecrets, refusal } from "./secrets.js";
 import { describeDraft, describeOperation, describeSettings, size } from "./format.js";
 
 // how often a running operation is looked at (tests make it short)
@@ -78,7 +79,7 @@ export function registerCodeTools(server: ToolServer, ctx: ToolContext): void {
 
   server.tool(
     "add_package",
-    "Add an npm package to the app, or change its version: one line of the app's package.json, with everything else in it left as it is. The change goes into the draft; apply_code installs it in the running app. Use this, not write_code_file, for packages: writing package.json whole can drop the packages the app already has. Many packages are there without it (express, stripe, twilio, @sendgrid/mail, aws-sdk, jsonwebtoken, moment and others), so check whether the code already loads before adding one.",
+    "Add an npm package to the app, or change its version: one line of the app's package.json, with everything else in it left as it is. The change goes into the draft; apply_code installs it in the running app. Use this, not write_code_file, for packages: writing package.json whole can drop the packages the app already has. Many packages are there without it (express, stripe, twilio, sendgrid, aws-sdk, jsonwebtoken, moment and others), so check whether the code already loads before adding one.",
     {
       appObjectId,
       name: z.string().describe('The package\'s name on npm, e.g. "zod" or "@sendgrid/mail"'),
@@ -109,14 +110,24 @@ export function registerCodeTools(server: ToolServer, ctx: ToolContext): void {
 
   server.tool(
     "write_code_file",
-    "Write a file of the app's server code (cloud/, e.g. cloud/main.js) or of its website (public/), or its package.json, into the app's code draft, whole. Nothing runs yet: apply_code loads the draft into the running app. The draft is kept outside the app's repository, so no GitHub account is needed. Server code runs with full access to the app's data: write what the person asked for. In server code log with console.info, console.warn and console.error, which reach the app's logs (get_logs); console.log does not.",
+    "Write a file of the app's server code (cloud/, e.g. cloud/main.js) or of its website (public/), or its package.json, into the app's code draft, whole. Nothing runs yet: apply_code loads the draft into the running app. The draft is kept outside the app's repository, so no GitHub account is needed. Server code runs with full access to the app's data: write what the person asked for. Never put a key, a password or another secret in a file: code reads it from process.env, and the person sets the variable in the SashiDo Dashboard (Runtime › Environment Variables), so its value never passes through you; a file that holds one is refused. In server code log with console.info, console.warn and console.error, which reach the app's logs (get_logs); console.log does not.",
     {
       appObjectId,
       path,
       content: z.string().describe("The whole content of the file"),
       encoding: z.enum(["utf8", "base64"]).optional().describe("base64 for a file that is not text, e.g. an image (default utf8)"),
+      allowSecretLookalike: z
+        .boolean()
+        .optional()
+        .describe("Write the file although something in it looks like a secret. Only for a value that is not one (a test value, a public key), checked with the person"),
     },
     async (args) => {
+      if (args.encoding !== "base64" && !args.allowSecretLookalike) {
+        const secrets = findSecrets(args.content);
+        if (secrets.length) {
+          return { ...text(refusal(args.path, secrets)), isError: true };
+        }
+      }
       const change = await ctx.sashido().writeCodeFile(args.appObjectId, {
         path: args.path,
         content: args.content,
