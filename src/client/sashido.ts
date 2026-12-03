@@ -581,11 +581,17 @@ export class SashidoClient {
   }
 
   /** Starts putting the draft into the app's repository as one commit */
-  async publishCodeDraft(appObjectId: string, message?: string): Promise<CodeOperation> {
+  async publishCodeDraft(appObjectId: string, message?: string, untested?: boolean): Promise<CodeOperation> {
     const response = await this.client.post<{ data: CodeOperation }>(
       `/apps/${encodeURIComponent(appObjectId)}/code/publish`,
-      message ? { message } : {},
+      { ...(message ? { message } : {}), ...(untested ? { untested: true } : {}) },
     );
+    return response.data.data;
+  }
+
+  /** Starts the app's own tests in its container, with the draft's code in place */
+  async testCodeDraft(appObjectId: string): Promise<CodeOperation> {
+    const response = await this.client.post<{ data: CodeOperation }>(`/apps/${encodeURIComponent(appObjectId)}/code/test`);
     return response.data.data;
   }
 

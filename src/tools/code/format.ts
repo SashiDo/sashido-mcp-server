@@ -40,10 +40,34 @@ function describePublish(op: CodeOperation): string[] {
   ];
 }
 
+/** A run of the app's own tests, with the end of what they printed */
+function describeTest(op: CodeOperation): string[] {
+  if (op.state === "running") {
+    return [`Running the app's tests: ${op.stage} (operation ${op.id}, started ${op.startedAt}).`];
+  }
+  const took = op.seconds !== undefined ? ` in ${op.seconds} s` : "";
+  const of = op.version ? ` with draft version ${op.version}` : "";
+  const printed = op.output ? ["What they printed, the end of it:", ...npmTail(op.output, 40)] : [];
+  if (op.state === "done") {
+    return [`The app's tests passed${of}${took}.`, ...printed];
+  }
+  const lines = [`❌ ${op.error || "The app's tests did not pass."}${took ? ` (${took.trim()})` : ""}`, ...printed];
+  if (op.hint) {
+    lines.push(op.hint);
+  }
+  if (op.version) {
+    lines.push(`Draft version ${op.version} is not published while its tests do not pass.`);
+  }
+  return lines;
+}
+
 /** What an operation has become, in words, with what to do next */
 export function describeOperation(op: CodeOperation): string[] {
   if (op.kind === "publish") {
     return describePublish(op);
+  }
+  if (op.kind === "test") {
+    return describeTest(op);
   }
   const what = op.kind === "apply" ? `Loading draft version ${op.version} into the running app` : `Restarting ${op.processes.join(" and ") || "the app"}`;
   if (op.state === "running") {

@@ -150,15 +150,30 @@ export function registerCodeTools(server: ToolServer, ctx: ToolContext): void {
 
   server.tool(
     "publish_code",
-    "Keep the code draft for good: put it into the app's repository as one commit in the person's name. The app then builds and deploys from the repository by itself, which restarts it, and the draft is emptied. Use it when the person says the draft is ready; until then apply_code is enough to try it. If the repository changed meanwhile nothing is pushed and it says so. Waits for the commit and says what it changed; follow with wait_for_deployment. Only after the person said to publish.",
+    "Keep the code draft for good: put it into the app's repository as one commit in the person's name. Only a version that was loaded with apply_code and ran is published: one that did not load, or whose tests (test_code) did not pass, is refused; one that was never loaded needs untested. The app then builds and deploys from the repository by itself, which restarts it, and the draft is emptied. Use it when the person says the draft is ready; until then apply_code is enough to try it. If the repository changed meanwhile nothing is pushed and it says so. Waits for the commit and says what it changed; follow with wait_for_deployment. Only after the person said to publish.",
     {
       appObjectId,
       message: z.string().max(1000).optional().describe("What changed, in a sentence, for the commit (default: \"Publish the code draft\")"),
+      untested: z
+        .boolean()
+        .optional()
+        .describe("Publish a version that was not loaded into the app first. Only when it cannot be loaded (an app with several containers) or the person said to publish without trying it"),
       timeoutSeconds,
     },
     async (args) => {
       const client = ctx.sashido();
-      const op = await client.publishCodeDraft(args.appObjectId, args.message);
+      const op = await client.publishCodeDraft(args.appObjectId, args.message, args.untested);
+      return text(report(await follow(client, args.appObjectId, op, args.timeoutSeconds)));
+    },
+  );
+
+  server.tool(
+    "test_code",
+    "Run the app's own tests (the test script of its package.json) in the app's container, with the draft's code in place, and say which passed and what they printed. Use it after apply_code and before publish_code: loading says the code starts, the tests say it does the right thing. Tests that do not pass keep that version of the draft out of the repository. An app without a test script is told so; write tests into the draft then (a test script and the test files), so the work is known to be right. The tests run inside the running app, with its data: write them so they clean up after themselves.",
+    { appObjectId, timeoutSeconds },
+    async (args) => {
+      const client = ctx.sashido();
+      const op = await client.testCodeDraft(args.appObjectId);
       return text(report(await follow(client, args.appObjectId, op, args.timeoutSeconds)));
     },
   );

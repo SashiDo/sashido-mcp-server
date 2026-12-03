@@ -92,7 +92,7 @@ const endsAfter = (looks: number, end: Record<string, unknown>) => {
 
 describe("code tools per scope", () => {
   it("shows the changing ones only with code:write, and the restart only with deploy", async () => {
-    const changing = ["write_code_file", "delete_code_file", "discard_code", "apply_code"];
+    const changing = ["write_code_file", "delete_code_file", "discard_code", "apply_code", "test_code"];
     const reading = ["get_code_status", "read_code_file", "wait_for_code"];
 
     const coder = await toolNames(CODER);
@@ -343,6 +343,51 @@ describe("loading the draft and restarting", () => {
     expect(text).toContain("is in the app's repository in 6 s: commit 0123456789, 2 files changed");
     expect(text).toContain("  cloud/main.js");
     expect(text).toContain("wait_for_deployment");
+  });
+
+  it("publishes an untried version only when asked to, and passes on a refusal", async () => {
+    const BOTH = token(24);
+    const publish = { kind: "publish", processes: [], stage: "requested" };
+    api.answers.set("POST /apps/app1/code/publish", { data: operation(publish) });
+    endsAfter(0, { ...publish, state: "done", stage: "done", commit: "0123456789abcdef", changed: ["cloud/main.js"], pushed: true });
+    await call("publish_code", { appObjectId: "app1", untested: true }, BOTH);
+    expect(lastRequest("POST", "/apps/app1/code/publish")!.body).toEqual({ untested: true });
+
+    api.answers.set(
+      "POST /apps/app1/code/publish",
+      new ErrorAnswer(409, { code: 330, message: "The app's tests did not pass with this version of the draft, so it is not published." }),
+    );
+    const refused = await call("publish_code", { appObjectId: "app1" }, BOTH);
+    expect(refused.content[0]!.text).toContain("tests did not pass");
+  });
+
+  it("runs the app's tests and says how they ended, with what they printed", async () => {
+    const test = { kind: "test", processes: [], stage: "requested" };
+    api.answers.set("POST /apps/app1/code/test", { data: operation(test) });
+    endsAfter(1, { ...test, state: "done", stage: "done", seconds: 4, output: "  4 passing (120ms)" });
+    const passed = (await call("test_code", { appObjectId: "app1" })).content[0]!.text;
+    expect(passed).toContain("The app's tests passed with draft version 3 in 4 s.");
+    expect(passed).toContain("4 passing (120ms)");
+
+    endsAfter(0, {
+      ...test,
+      state: "failed",
+      stage: "failed",
+      seconds: 3,
+      error: "The app's tests did not pass.",
+      output: "  1 failing\n  AssertionError: expected 2 to equal 3",
+      hint: "What the tests printed is in the output. Fix the code or the tests and run them again.",
+    });
+    const failed = (await call("test_code", { appObjectId: "app1" })).content[0]!.text;
+    expect(failed).toContain("❌ The app's tests did not pass.");
+    expect(failed).toContain("expected 2 to equal 3");
+    expect(failed).toContain("Draft version 3 is not published while its tests do not pass.");
+
+    api.answers.set(
+      "POST /apps/app1/code/test",
+      new ErrorAnswer(409, { code: 330, message: "This app has no tests: its package.json has no test script." }),
+    );
+    expect((await call("test_code", { appObjectId: "app1" })).content[0]!.text).toContain("has no tests");
   });
 
   it("says nothing was pushed when the repository changed meanwhile", async () => {

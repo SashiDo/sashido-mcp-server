@@ -173,7 +173,7 @@ A client only sees the tools its token and options allow. The SashiDo API checks
 
 ## Tools
 
-87 tools in these groups (the names are what `features` takes):
+88 tools in these groups (the names are what `features` takes):
 
 | Group | Tools |
 |---|---|
@@ -193,7 +193,7 @@ A client only sees the tools its token and options allow. The SashiDo API checks
 | `objects` | `query_objects`, `get_object`, `create_object`, `update_object`, `delete_object` |
 | `files` | `upload_file`, `upload_file_from_url`*, `upload_file_from_path`* |
 | `cloud-functions` | `call_cloud_function`, `list_cloud_files`, `read_cloud_code` |
-| `code` | `get_code_status`, `read_code_file`, `write_code_file`, `delete_code_file`, `discard_code`, `apply_code`, `publish_code`, `wait_for_code`, `update_code_settings`, `restart_app`: server code (`cloud/`) and a website (`public/`) kept as a draft outside the app's repository, loaded into the running app with the reason and the place when it does not load, and published to the repository as one commit when it is ready |
+| `code` | `get_code_status`, `read_code_file`, `write_code_file`, `delete_code_file`, `discard_code`, `apply_code`, `test_code`, `publish_code`, `wait_for_code`, `update_code_settings`, `restart_app`: server code (`cloud/`) and a website (`public/`) kept as a draft outside the app's repository, loaded into the running app with the reason and the place when it does not load, and published to the repository as one commit when it is ready |
 | `push` | `send_push`, `send_push_to_channels`, `get_push_status`, `list_audiences`, `create_audience`, `delete_audience`, `list_available_devices` |
 | `jobs` | `list_available_jobs`, `list_scheduled_jobs`, `get_job_status`, `schedule_job`, `run_job`, `delete_job` |
 | `logs` | `get_logs`, `get_error_logs` |

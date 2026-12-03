@@ -65,6 +65,8 @@ export const TOOL_POLICY: Record<string, ToolPolicy> = {
   // server code can do anything with the app's data, so it has its own scope
   write_code_file: write("code:write"),
   apply_code: write("code:write"),
+  // runs the app's own code in its container, as apply does
+  test_code: write("code:write"),
   delete_code_file: destructive("code:write"),
   discard_code: destructive("code:write"),
   update_code_settings: write("code:write"),
