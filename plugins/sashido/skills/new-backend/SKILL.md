@@ -35,9 +35,15 @@ Mention that a new app counts toward their plan.
 
 1. `create_app` with the name and the region (`eu`, `us`, `jp` or `au`). Use the name the person gave the project; ask if there is none. If the person already has an app for this, or `create_app` is not among your tools (a token limited to some apps can't create one), build in the existing app: `list_apps`, and ask which one if it isn't obvious. Then read what is already there with `list_classes` before adding anything.
 2. `create_class` for each thing the app stores, with its fields. Use a pointer to the user for "who wrote it": `{"type": "Pointer", "targetClass": "_User"}`. Don't create a class for people: accounts exist already (`_User`); add fields to it with `add_field` only if needed.
-3. `update_class_permissions` on **every** class you created, right away. A new class is open to everyone until you do. The default for an app with accounts: every operation requires a signed-in user, and adding fields from the client is closed. Open something to everyone only when the plan said so.
+3. `create_class` makes a class closed from the first moment: only signed-in users may read and write it, and nobody adds fields from a client. Pass `access: "public"` only for what the plan said everyone may see, and `access: "serverOnly"` for what no client should touch (a list of emails, payments). Change it later with `update_class_permissions`. For the first records of a class (a menu, a catalog) use `create_objects`: many in one call.
 4. Close the two things every new app leaves open on accounts (`_User`): anyone can list the users, and anyone can add fields to them. With `update_class_permissions` on `_User`, require a signed-in user for `find` and close `addField`; leave the rest as it is, so signing up and signing in keep working. On an app that already has users, look at how the client uses the list of users first, and ask.
 5. Check each class with `get_class_permissions`: read back what is really set, don't assume.
+6. **Safe sign-in, without being asked.** An app with accounts gets these with `update_app_settings`, as part of the plan, not as an option:
+   - passwords of at least 8 characters with a letter and a digit, and not the username (`users.passwordPolicy`: `validatorPattern` `^(?=.*[A-Za-z])(?=.*\\d).{8,}$`, `doNotAllowUsername: true`);
+   - an account locks for a while after repeated wrong passwords (`users.accountLockout`: `threshold: 5`, `durationMinutes: 15`);
+   - sessions end when the password is reset (`users.revokeSessionOnPasswordReset: true`).
+   Make the sign-up screen say the password rule, so a refusal is no surprise. Say in the summary what you set.
+7. **People with more rights (an admin, an editor) are a role**, never a field on the user that a client could set. `create_role`, then `add_user_to_role` for the account the person names: they sign up in the app first and tell you which account is theirs. Never write code that lets a user make themselves an admin, not even "the first one to ask". Give the role its access with `update_class_permissions`, and in server code with a validator (`requireAnyUserRoles: ["admin"]`, see the `server-code` skill).
 
 ### "Only its owner", "only those it is shared with"
 

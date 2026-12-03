@@ -129,10 +129,16 @@ export class ParseClient {
     return response.data;
   }
 
-  async createClass(className: string, fields?: Record<string, { type: string; targetClass?: string }>): Promise<ParseSchema> {
+  async createClass(
+    className: string,
+    fields?: Record<string, { type: string; targetClass?: string }>,
+    classLevelPermissions?: Record<string, Record<string, boolean>>,
+  ): Promise<ParseSchema> {
+    // with its permissions in the same request: a class is never open, not even for a moment
     const response = await this.client.post<ParseSchema>(`/schemas/${enc(className)}`, {
       className,
       fields: fields ?? {},
+      ...(classLevelPermissions ? { classLevelPermissions } : {}),
     });
     return response.data;
   }

@@ -4,6 +4,7 @@ import { SashidoClient } from "../../client/sashido.js";
 import { ToolContext, ToolServer } from "../../context.js";
 import { findFile, withPackage } from "./files.js";
 import { findSecrets, refusal } from "./secrets.js";
+import { registerCodeFromPath } from "./fromPath.js";
 import { describeDraft, describeOperation, describeSettings, size } from "./format.js";
 
 // how often a running operation is looked at (tests make it short)
@@ -41,6 +42,7 @@ function report(op: CodeOperation): string {
 }
 
 export function registerCodeTools(server: ToolServer, ctx: ToolContext): void {
+  registerCodeFromPath(server, ctx);
   server.tool(
     "get_code_status",
     "The app's code draft: the files written through write_code_file that are not in the app's repository yet, what the draft removes, its size against the limits, and how the last load into the running app or restart went (with the error and the place in the code when it failed).",

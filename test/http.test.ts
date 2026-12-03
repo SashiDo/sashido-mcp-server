@@ -296,6 +296,12 @@ describe("stateless", () => {
     const sent = api.requests.filter((r) => r.method === "POST" && r.path === "/apps/app1/parse/schemas/Note");
     expect(sent.length).toBe(1);
     expect(JSON.stringify(sent[0]!.body)).toContain('"targetClass":"_User"');
+    // closed in the request that creates it: only signed-in users, no new fields from a client
+    const clp = (sent[0]!.body as { classLevelPermissions: Record<string, unknown> }).classLevelPermissions;
+    expect(clp.find).toEqual({ requiresAuthentication: true });
+    expect(clp.create).toEqual({ requiresAuthentication: true });
+    expect(clp.delete).toEqual({ requiresAuthentication: true });
+    expect(clp.addField).toEqual({});
 
     const bad = await rpc(
       "tools/call",
@@ -306,6 +312,8 @@ describe("stateless", () => {
     expect(result.isError).toBe(true);
     expect(result.content[0].text).toMatch(/needs targetClass.*author/);
     expect(api.requests.filter((r) => r.method === "POST" && r.path === "/apps/app1/parse/schemas/Note").length).toBe(1);
+    // open only when asked for, and it says so plainly
+    expect((await rpc("tools/call", { name: "create_class", arguments: { appObjectId: "app1", className: "Note", access: "public" } }, FULL).then((r) => r.json())).result.content[0].text).toContain("OPEN to everyone");
   });
 
   it("has no sessions to stream or end", async () => {

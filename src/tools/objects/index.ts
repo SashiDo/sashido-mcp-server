@@ -4,6 +4,43 @@ import { z } from 'zod';
 export function registerObjectTools(server: ToolServer, ctx: ToolContext): void {
   const getParseClient = async (args: { appObjectId: string }, _extra?: unknown) =>
     ctx.parse(args.appObjectId);
+  // Many objects in one call
+  server.tool(
+    'create_objects',
+    'Create many objects of one class in one call, e.g. the first products of a shop or the rows of an import: up to 200. Use it instead of create_object in a loop. It says how many were created and, for each that was refused, which one and why.',
+    {
+      appObjectId: z.string().describe('The application object ID'),
+      className: z.string().describe('The class to create the objects in'),
+      objects: z
+        .array(z.record(z.string(), z.unknown()))
+        .min(1)
+        .max(200)
+        .describe('The objects, each a set of fields: [{"name": "Soup", "price": 6}, {"name": "Salad", "price": 8}]'),
+    },
+    async (args, extra) => {
+      const parseClient = await getParseClient(args, extra);
+      const created: string[] = [];
+      const refused: string[] = [];
+      // a few at a time: fast, without flooding the app
+      for (let i = 0; i < args.objects.length; i += 10) {
+        await Promise.all(
+          args.objects.slice(i, i + 10).map(async (data, offset) => {
+            try {
+              created.push((await parseClient.createObject(args.className, data)).objectId);
+            } catch (error) {
+              refused.push(`  #${i + offset + 1}: ${(error as Error).message}`);
+            }
+          }),
+        );
+      }
+      const lines = [`Created ${created.length} of ${args.objects.length} in ${args.className}.`];
+      if (refused.length) {
+        lines.push('Not created (by its place in the list):', ...refused.sort());
+      }
+      return { content: [{ type: 'text' as const, text: lines.join('\n') }], isError: created.length === 0 };
+    }
+  );
+
   // Query Objects
   server.tool(
     'query_objects',

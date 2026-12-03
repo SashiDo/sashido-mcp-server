@@ -32,6 +32,22 @@ export function formatClasses(schemas: ParseSchema[]): string {
   ].join('\n');
 }
 
+// Who may use a new class, set in the request that creates it. Without
+// this Parse makes a class anyone can read and write until someone locks it.
+const SIGNED_IN = { requiresAuthentication: true };
+const OPS = ['find', 'count', 'get', 'create', 'update', 'delete'];
+const all = (who: Record<string, boolean>) => Object.fromEntries(OPS.map((op) => [op, who]));
+const ACCESS: Record<string, Record<string, Record<string, boolean>>> = {
+  signedIn: { ...all(SIGNED_IN), addField: {} },
+  serverOnly: { ...all({}), addField: {} },
+  public: { ...all({ '*': true }), addField: {} },
+};
+const ACCESS_WORDS: Record<string, string> = {
+  signedIn: 'closed to anyone who is not signed in: only signed-in users may read and write it, and nobody adds fields from a client. Who may see which record is set per record (its ACL) or in server code; update_class_permissions changes the class as a whole.',
+  serverOnly: 'closed to every client: only server code and the dashboard read and write it.',
+  public: 'OPEN to everyone: anyone, without signing in, may read, change and delete its records. Close it with update_class_permissions unless that is what the person asked for.',
+};
+
 export function registerClassTools(server: ToolServer, ctx: ToolContext): void {
   const getParseClient = async (args: { appObjectId: string }, _extra?: unknown) =>
     ctx.parse(args.appObjectId);
@@ -84,7 +100,7 @@ export function registerClassTools(server: ToolServer, ctx: ToolContext): void {
   // Create Class
   server.tool(
     'create_class',
-    "Create a class (a collection, like a table) with its fields, pointers to other classes included. Use it to design the data model of a new app or feature. Set who may read and write it with update_class_permissions right after, then generate_types for the client code.",
+    "Create a class (a collection, like a table) with its fields, pointers to other classes included. Use it to design the data model of a new app or feature. The class is closed from the moment it exists: by default only signed-in users may read and write it (see access). Then generate_types for the client code.",
     {
       appObjectId: z.string().describe('The application object ID'),
       className: z.string().describe('The class name to create'),
@@ -93,6 +109,12 @@ export function registerClassTools(server: ToolServer, ctx: ToolContext): void {
         .optional()
         .describe(
           'The fields, by name: {"title": {"type": "String"}, "author": {"type": "Pointer", "targetClass": "_User"}}. A Pointer or Relation needs targetClass.'
+        ),
+      access: z
+        .enum(['signedIn', 'serverOnly', 'public'])
+        .optional()
+        .describe(
+          'Who may use the class from the moment it exists. signedIn (default): only signed-in users may read and write, nobody adds fields from a client. serverOnly: only server code and the dashboard. public: anyone, without signing in, may read and write; only when the person asked for that.'
         ),
     },
     async (args, extra) => {
@@ -112,13 +134,14 @@ export function registerClassTools(server: ToolServer, ctx: ToolContext): void {
         };
       }
       const parseClient = await getParseClient(args, extra);
-      const schema = await parseClient.createClass(args.className, args.fields);
+      const access = args.access ?? 'signedIn';
+      const schema = await parseClient.createClass(args.className, args.fields, ACCESS[access]);
 
       return {
         content: [
           {
             type: 'text' as const,
-            text: `Class "${args.className}" created successfully.\n\n${JSON.stringify(schema, null, 2)}`,
+            text: `Class "${args.className}" created, ${ACCESS_WORDS[access]}\n\n${JSON.stringify(schema, null, 2)}`,
           },
         ],
       };

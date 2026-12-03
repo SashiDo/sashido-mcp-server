@@ -65,6 +65,8 @@ export const TOOL_POLICY: Record<string, ToolPolicy> = {
   // server code can do anything with the app's data, so it has its own scope
   write_code_file: write("code:write"),
   apply_code: write("code:write"),
+  // reads the person's disk, so only where the server runs on their machine
+  write_code_from_path: { ...write("code:write"), localOnly: true },
   add_package: write("code:write"),
   // runs the app's own code in its container, as apply does
   test_code: write("code:write"),
@@ -115,6 +117,13 @@ export const TOOL_POLICY: Record<string, ToolPolicy> = {
   query_objects: read("data:read"),
   get_object: read("data:read"),
   create_object: write("data:write"),
+  create_objects: write("data:write"),
+  // roles: who is in which group; changing one changes what people may do
+  list_roles: read("data:read"),
+  list_role_members: read("data:read"),
+  create_role: write("data:write"),
+  add_user_to_role: write("data:write"),
+  remove_user_from_role: destructive("data:write"),
   update_object: write("data:write"),
   delete_object: destructive("data:write"),
   // files

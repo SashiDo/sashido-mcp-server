@@ -80,6 +80,19 @@ Parse.Cloud.beforeSave("Note", (request) => {
 
 Check it as two users: one saves a note naming the other as owner, and the note must come back owned by the one who saved it; the other must not be able to read it or change it; nobody reads it without signing in. The class must exist first (`create_class`), with every operation requiring a signed-in user.
 
+## Ready-made: what only an admin may do
+
+Who is an admin is a role, set from outside the app: the person names the account and `add_user_to_role` puts it in the role "admin" (`create_role` first). The code only asks whether the caller is in it:
+
+```js
+Parse.Cloud.define("deleteAnyOrder", async (request) => {
+  console.info(`deleteAnyOrder: admin=${request.user.id} order=${request.params.orderId}`);
+  // ...
+}, { requireUser: true, requireAnyUserRoles: ["admin"] });
+```
+
+Never write a function through which a user becomes an admin, "the first to claim it" included: whoever finds it first owns the app. Check it as an admin, as an ordinary user and as nobody; the last two must be refused.
+
 ## Ready-made: a function that calls a paid service
 
 The page calls the function; the function checks the caller and the input, reads the key from the environment and makes the call. Without the variable it fails with a clear error and a warning in the logs, never with a call that has no key:
