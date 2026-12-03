@@ -10,6 +10,7 @@ import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 export type Scope =
   | "account:read"
   | "apps:read"
+  | "apps:create"
   | "apps:write"
   | "deploy"
   | "code:write"
@@ -48,7 +49,9 @@ export const TOOL_POLICY: Record<string, ToolPolicy> = {
   // audit log: the account's activity
   get_audit_log: read("account:read"),
   get_app: read("account:read"),
-  create_app: { ...write("apps:write"), allApps: true },
+  // apps:create, or apps:write that includes it. Not on a connection its
+  // user narrowed to some apps (the apps option): that is a wish to stay in them.
+  create_app: { ...write("apps:create"), allApps: true },
   update_app_name: write("apps:write"),
   // builds and deployments
   list_builds: read("apps:read"),
@@ -174,8 +177,17 @@ export const TOOL_POLICY: Record<string, ToolPolicy> = {
 export type ToolGroup = string;
 
 /** Every scope a tool needs: what a token with all permissions has */
+// a wider scope that includes a narrower one, as the API has it
+const INCLUDED_IN: Record<string, string> = { "apps:create": "apps:write" };
+
+export function hasScope(granted: string[], scope: string): boolean {
+  const wider = INCLUDED_IN[scope];
+  return granted.indexOf(scope) !== -1 || (!!wider && granted.indexOf(wider) !== -1);
+}
+
 export function allScopes(): Scope[] {
-  return Array.from(new Set(Object.keys(TOOL_POLICY).map((name) => TOOL_POLICY[name]!.scope)));
+  // with the wider scopes that are no tool's own any more
+  return Array.from(new Set(Object.keys(TOOL_POLICY).map((name) => TOOL_POLICY[name]!.scope).concat(Object.values(INCLUDED_IN) as Scope[])));
 }
 
 export interface Access {
@@ -183,6 +195,8 @@ export interface Access {
   scopes: string[];
   /** null: every app the token may use */
   appIds: string[] | null;
+  /** The connection's own apps option narrowed it, beyond what the token allows */
+  narrowedToApps?: boolean;
   /** Register only tools that change nothing */
   readOnly: boolean;
   /** null: every group */
@@ -202,7 +216,7 @@ export function isToolAllowed(
     // tool from being exposed with unknown access
     return false;
   }
-  if (access.scopes.indexOf(policy.scope) === -1) {
+  if (!hasScope(access.scopes, policy.scope)) {
     return false;
   }
   if (policy.also && access.scopes.indexOf(policy.also) === -1) {
@@ -214,7 +228,9 @@ export function isToolAllowed(
   if (policy.localOnly && !access.local) {
     return false;
   }
-  if (policy.allApps && access.appIds) {
+  // A token's own list of apps does not stop it: the API lets such a token
+  // create an app and adds the app to its list.
+  if (policy.allApps && access.narrowedToApps) {
     return false;
   }
   if (access.groups && access.groups.indexOf(group) === -1) {
@@ -263,6 +279,7 @@ export function narrowAccess(
     ...base,
     readOnly: base.readOnly || options.readOnly === "true" || options.readOnly === "1",
     appIds,
+    narrowedToApps: base.narrowedToApps || !!apps,
     groups: list(options.features) || base.groups,
   };
 }

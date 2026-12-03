@@ -73,10 +73,16 @@ describe("narrowing options", () => {
 });
 
 describe("tokens limited to some apps", () => {
-  it("don't get tools that need all apps, like create_app", () => {
+  it("may create an app, with apps:create or apps:write; a connection narrowed to apps may not", () => {
     const base = { scopes: ["apps:write"], readOnly: false, groups: null, local: false };
     expect(isToolAllowed("create_app", "apps", { ...base, appIds: null })).toBe(true);
-    expect(isToolAllowed("create_app", "apps", { ...base, appIds: ["app1"] })).toBe(false);
+    expect(isToolAllowed("create_app", "apps", { ...base, appIds: ["app1"] })).toBe(true);
+    expect(isToolAllowed("create_app", "apps", { ...base, scopes: ["apps:create"], appIds: [] })).toBe(true);
+    expect(isToolAllowed("create_app", "apps", { ...base, scopes: ["apps:read"], appIds: [] })).toBe(false);
+    // apps:create alone is not the rest of apps:write
+    expect(isToolAllowed("set_engine", "engines", { ...base, scopes: ["apps:create"], appIds: null })).toBe(false);
+    const narrowed = narrowAccess({ ...base, appIds: null }, { apps: "app1" });
+    expect(isToolAllowed("create_app", "apps", narrowed)).toBe(false);
     expect(isToolAllowed("update_app_name", "apps", { ...base, appIds: ["app1"] })).toBe(true);
   });
 });

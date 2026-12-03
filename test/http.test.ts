@@ -595,8 +595,8 @@ describe("infrastructure", () => {
     api.answers.set("POST /apps", { objectId: "app3", name: "New" });
     await rpc("tools/call", { name: "create_app", arguments: { name: "New", region: "us" } }, ALL_APPS);
     expect(api.requests.find((r) => r.method === "POST")?.body).toEqual({ name: "New", region: "2-us" });
-    // a token limited to some apps can't add apps: the tool isn't offered
-    expect(await toolNames(FULL)).not.toContain("create_app");
+    // a token limited to some apps may add one: it then works in it
+    expect(await toolNames(FULL)).toContain("create_app");
   });
 
   it("marks a version change as destructive for clients to confirm", async () => {

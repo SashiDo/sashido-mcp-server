@@ -160,6 +160,7 @@ For example: `https://mcp.sashido.io/mcp?read_only=true&apps=AbC123`
 |---|---|
 | `account:read` | List apps, read the Activity (audit log), see an app's infrastructure |
 | `apps:read` | Builds, deployments, engines, health, Parse Server versions |
+| `apps:create` | Create apps, and nothing else that changes the bill. A token limited to some apps works in the app it creates |
 | `apps:write` | Create and rename apps, change engines, scale, high availability, Parse Server version |
 | `deploy` | Build, deploy and cancel; restart an app's processes in place |
 | `code:write` | Write server code and a website into an app's code draft and load it into the running app, without the app's GitHub repository. Server code can do anything with the app's data |

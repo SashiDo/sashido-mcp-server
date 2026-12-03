@@ -119,6 +119,10 @@ export function registerAppTools(server: ToolServer, ctx: ToolContext): void {
           region,
           parseServerVersion: args.parseServerVersion,
         });
+        // a token limited to some apps now works in the one it made
+        if (app && app.objectId) {
+          ctx.allowApp(app.objectId);
+        }
 
         return {
           content: [
