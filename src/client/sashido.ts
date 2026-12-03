@@ -3,6 +3,7 @@ import { appConfig } from '../config.js';
 import { auditHeaders } from '../audit.js';
 import { AppSettingsView, CustomDomain, SettingsPatch, SettingsUpdate } from './settings.js';
 import { ProcessMetrics, ProcessMetricsRange } from './metrics.js';
+import { CodeDraft, CodeOperation, DraftChange, DraftFile } from './code.js';
 
 export interface Replicas {
   auto: boolean;
@@ -530,6 +531,69 @@ export class SashidoClient {
   async removeCustomDomain(appObjectId: string): Promise<CustomDomain> {
     const response = await this.client.delete<{ data: CustomDomain }>(`/apps/${encodeURIComponent(appObjectId)}/domain`);
     return response.data.data;
+  }
+
+  // The code draft - /apps/{appObjectId}/code (see ./code.ts)
+  async getCodeDraft(appObjectId: string): Promise<CodeDraft> {
+    const response = await this.client.get<{ data: CodeDraft }>(`/apps/${encodeURIComponent(appObjectId)}/code`);
+    return response.data.data;
+  }
+
+  async readCodeFile(appObjectId: string, path: string): Promise<DraftFile> {
+    const response = await this.client.get<{ data: DraftFile }>(`/apps/${encodeURIComponent(appObjectId)}/code/files`, {
+      params: { path },
+    });
+    return response.data.data;
+  }
+
+  async writeCodeFile(
+    appObjectId: string,
+    file: { path: string; content: string; encoding?: string },
+  ): Promise<DraftChange> {
+    const response = await this.client.put<{ data: DraftChange }>(`/apps/${encodeURIComponent(appObjectId)}/code/files`, file);
+    return response.data.data;
+  }
+
+  async deleteCodeFile(appObjectId: string, path: string): Promise<DraftChange> {
+    const response = await this.client.delete<{ data: DraftChange }>(`/apps/${encodeURIComponent(appObjectId)}/code/files`, {
+      params: { path },
+    });
+    return response.data.data;
+  }
+
+  async discardCodeDraft(appObjectId: string): Promise<DraftChange> {
+    const response = await this.client.post<{ data: DraftChange }>(`/apps/${encodeURIComponent(appObjectId)}/code/discard`);
+    return response.data.data;
+  }
+
+  /** Starts loading the draft into the app's container; follow with getCodeOperation */
+  async applyCodeDraft(appObjectId: string): Promise<CodeOperation> {
+    const response = await this.client.post<{ data: CodeOperation }>(`/apps/${encodeURIComponent(appObjectId)}/code/apply`);
+    return response.data.data;
+  }
+
+  /** Starts a restart of the app's processes, in place */
+  async restartApp(appObjectId: string, processes?: string[]): Promise<CodeOperation> {
+    const response = await this.client.post<{ data: CodeOperation }>(
+      `/apps/${encodeURIComponent(appObjectId)}/restart`,
+      processes ? { processes } : {},
+    );
+    return response.data.data;
+  }
+
+  /** @param operationId an operation's id, or "latest"; null when there is none */
+  async getCodeOperation(appObjectId: string, operationId: string): Promise<CodeOperation | null> {
+    try {
+      const response = await this.client.get<{ data: CodeOperation }>(
+        `/apps/${encodeURIComponent(appObjectId)}/code/operations/${encodeURIComponent(operationId)}`,
+      );
+      return response.data.data || null;
+    } catch (error) {
+      if (error instanceof SashidoApiError && error.statusCode === 404) {
+        return null;
+      }
+      throw error;
+    }
   }
 
   // Environment Variables - GET /apps/{appObjectId}/env

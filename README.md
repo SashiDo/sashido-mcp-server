@@ -161,7 +161,8 @@ For example: `https://mcp.sashido.io/mcp?read_only=true&apps=AbC123`
 | `account:read` | List apps, read the Activity (audit log), see an app's infrastructure |
 | `apps:read` | Builds, deployments, engines, health, Parse Server versions |
 | `apps:write` | Create and rename apps, change engines, scale, high availability, Parse Server version |
-| `deploy` | Build, deploy and cancel |
+| `deploy` | Build, deploy and cancel; restart an app's processes in place |
+| `code:write` | Write server code and a website into an app's code draft and load it into the running app, without the app's GitHub repository. Server code can do anything with the app's data |
 | `env:read` / `env:write` | Environment variables |
 | `settings:read` / `settings:write` | App settings (login methods, multi-factor authentication, email, push, Live Queries, API options) and the custom domain. Secrets can be set, never read |
 | `logs:read` | Logs |
@@ -172,7 +173,7 @@ A client only sees the tools its token and options allow. The SashiDo API checks
 
 ## Tools
 
-77 tools in these groups (the names are what `features` takes):
+85 tools in these groups (the names are what `features` takes):
 
 | Group | Tools |
 |---|---|
@@ -192,6 +193,7 @@ A client only sees the tools its token and options allow. The SashiDo API checks
 | `objects` | `query_objects`, `get_object`, `create_object`, `update_object`, `delete_object` |
 | `files` | `upload_file`, `upload_file_from_url`*, `upload_file_from_path`* |
 | `cloud-functions` | `call_cloud_function`, `list_cloud_files`, `read_cloud_code` |
+| `code` | `get_code_status`, `read_code_file`, `write_code_file`, `delete_code_file`, `discard_code`, `apply_code`, `wait_for_code`, `restart_app`: server code (`cloud/`) and a website (`public/`) kept as a draft outside the app's repository, loaded into the running app with the reason and the place when it does not load |
 | `push` | `send_push`, `send_push_to_channels`, `get_push_status`, `list_audiences`, `create_audience`, `delete_audience`, `list_available_devices` |
 | `jobs` | `list_available_jobs`, `list_scheduled_jobs`, `get_job_status`, `schedule_job`, `run_job`, `delete_job` |
 | `logs` | `get_logs`, `get_error_logs` |

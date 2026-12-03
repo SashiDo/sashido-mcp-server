@@ -21,6 +21,7 @@ import { registerInfrastructureTools } from './tools/infrastructure/index.js';
 import { registerAuditTools } from './tools/audit/index.js';
 import { registerTypeTools } from './tools/types/index.js';
 import { registerAdvisorTools } from './tools/advisor/index.js';
+import { registerCodeTools } from './tools/code/index.js';
 
 import { SERVER_NAME, SERVER_VERSION } from './version.js';
 
@@ -58,6 +59,7 @@ export const TOOL_GROUPS: Record<string, (server: ToolServer, ctx: ToolContext) 
   objects: registerObjectTools,
   files: registerFileTools,
   'cloud-functions': registerCloudFunctionTools,
+  code: registerCodeTools,
   push: registerPushTools,
   jobs: registerJobTools,
   logs: registerLogTools,

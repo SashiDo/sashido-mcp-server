@@ -1,0 +1,73 @@
+/**
+ * The code draft of an app, as the API tells it: files under cloud/ and
+ * public/ written through the API, kept outside the app's repository until
+ * they are published, and the operations that load them into the running app.
+ */
+
+export interface DraftAuthor {
+  id: string;
+  name?: string;
+  /** Through what: the dashboard, an access token's name, an MCP client */
+  via?: string;
+}
+
+export interface DraftFileEntry {
+  path: string;
+  size: number;
+  sha256: string;
+  at: string;
+  by: DraftAuthor;
+}
+
+export interface DraftLimits {
+  maxFileBytes: number;
+  maxTotalBytes: number;
+  maxFiles: number;
+}
+
+export interface CodeDraft {
+  /** 0 when nothing was ever written */
+  version: number;
+  updatedAt: string | null;
+  files: DraftFileEntry[];
+  /** Paths the draft removes from what the repository holds */
+  deletes: Array<{ path: string; at: string; by: DraftAuthor }>;
+  totalBytes: number;
+  limits?: Partial<DraftLimits>;
+}
+
+export interface DraftFile {
+  path: string;
+  size: number;
+  sha256: string;
+  /** text as it is, anything else as base64 */
+  encoding: "utf8" | "base64";
+  content: string;
+}
+
+export interface DraftChange {
+  version: number;
+  path: string;
+  action: "write" | "delete" | "discard";
+  size: number;
+  at: string;
+}
+
+/** Loading the draft into the app's container, or restarting its processes */
+export interface CodeOperation {
+  id: string;
+  kind: "apply" | "restart";
+  state: "running" | "done" | "failed";
+  /** requested, loading, restarting, starting, done, failed */
+  stage: string;
+  version?: number;
+  processes: string[];
+  startedAt: string;
+  finishedAt?: string;
+  seconds?: number;
+  error?: string;
+  /** For code that did not load: where in the app's files, nearest first */
+  where?: string[];
+  hint?: string;
+  npm?: { exitCode: number | null; seconds: number; output: string };
+}

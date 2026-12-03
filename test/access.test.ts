@@ -4,7 +4,7 @@ import { createToolContext } from "../src/context.js";
 import { createServer } from "../src/server.js";
 
 const ALL_SCOPES = [
-  "account:read", "apps:read", "apps:write", "deploy", "env:read",
+  "account:read", "apps:read", "apps:write", "deploy", "code:write", "env:read",
   "env:write", "settings:read", "settings:write", "logs:read", "data:read", "data:write",
 ];
 

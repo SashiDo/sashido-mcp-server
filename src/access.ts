@@ -12,6 +12,7 @@ export type Scope =
   | "apps:read"
   | "apps:write"
   | "deploy"
+  | "code:write"
   | "env:read"
   | "env:write"
   | "settings:read"
@@ -55,6 +56,16 @@ export const TOOL_POLICY: Record<string, ToolPolicy> = {
   deploy_app: write("deploy"),
   cancel_deployment: write("deploy"),
   get_deployment_info: read("apps:read"),
+  // the code draft: server code and a website without the repository
+  get_code_status: read("apps:read"),
+  read_code_file: read("apps:read"),
+  wait_for_code: read("apps:read"),
+  // server code can do anything with the app's data, so it has its own scope
+  write_code_file: write("code:write"),
+  apply_code: write("code:write"),
+  delete_code_file: destructive("code:write"),
+  discard_code: destructive("code:write"),
+  restart_app: write("deploy"),
   // infrastructure: what runs an app, versions
   get_app_infrastructure: read("account:read"),
   wait_for_deployment: read("apps:read"),
