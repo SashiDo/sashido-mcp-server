@@ -68,16 +68,21 @@ export function describeDraft(draft: CodeDraft, last: CodeOperation | null): str
     lines.push(`Limits: ${size(limits.maxFileBytes)} a file${limits.maxFiles ? `, ${limits.maxFiles} files` : ""}.`);
   }
   lines.push("");
-  if (!last || last.kind !== "apply") {
+  if (!last) {
     lines.push("The draft was not loaded into the running app yet: apply_code does it.");
-  } else {
+  } else if (last.kind === "apply") {
     lines.push("Last load:", ...describeOperation(last));
     if (last.state === "done" && last.version !== draft.version) {
       lines.push(`The draft has changed since (it is version ${draft.version}): apply_code loads it.`);
     }
-  }
-  if (last && last.kind === "restart") {
-    lines.push("", "Last operation:", ...describeOperation(last));
+  } else {
+    // only the last operation is known, and a restart says nothing about
+    // which version of the draft the app runs
+    lines.push(
+      "Last operation:",
+      ...describeOperation(last),
+      "Which version of the draft the app runs is not known from a restart: apply_code loads the current one.",
+    );
   }
   return lines;
 }

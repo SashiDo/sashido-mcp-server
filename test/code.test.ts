@@ -130,6 +130,16 @@ describe("the draft", () => {
     expect(text).toContain("has changed since (it is version 3)");
   });
 
+  it("does not claim the draft was never loaded when the last operation was a restart", async () => {
+    api.answers.set("GET /apps/app1/code/operations/latest", {
+      data: operation({ kind: "restart", version: undefined, state: "done", stage: "done", seconds: 13 }),
+    });
+    const text = (await call("get_code_status", { appObjectId: "app1" })).content[0]!.text;
+    expect(text).toContain("Restarted api in 13 s");
+    expect(text).not.toContain("was not loaded into the running app yet");
+    expect(text).toContain("not known from a restart");
+  });
+
   it("says an empty draft is empty", async () => {
     api.answers.set("GET /apps/app1/code", { data: { version: 0, updatedAt: null, files: [], deletes: [], totalBytes: 0 } });
     api.answers.set("GET /apps/app1/code/operations/latest", new ErrorAnswer(404, { code: 330, message: "No such operation." }));
