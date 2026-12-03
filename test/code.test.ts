@@ -269,6 +269,51 @@ describe("loading the draft and restarting", () => {
     expect(text).toContain("Restarted api and worker in 17 s");
   });
 
+  it("shows publish_code only to a token with both code:write and deploy", async () => {
+    const BOTH = token(24);
+    api.tokens.set(BOTH, { scopes: ["account:read", "apps:read", "code:write", "deploy"], appIds: null });
+    expect(await toolNames(BOTH)).toContain("publish_code");
+    expect(await toolNames(CODER)).not.toContain("publish_code");
+    expect(await toolNames(DEPLOYER)).not.toContain("publish_code");
+  });
+
+  it("publishes the draft and says what the commit changed and what follows", async () => {
+    const BOTH = token(24);
+    const publish = { kind: "publish", processes: [], stage: "requested" };
+    api.answers.set("POST /apps/app1/code/publish", { data: operation(publish) });
+    endsAfter(1, {
+      ...publish,
+      state: "done",
+      stage: "done",
+      seconds: 6,
+      commit: "0123456789abcdef0123456789abcdef01234567",
+      changed: ["cloud/main.js", "public/index.html"],
+      pushed: true,
+    });
+    const text = (await call("publish_code", { appObjectId: "app1", message: "Add the greeting" }, BOTH)).content[0]!.text;
+    expect(lastRequest("POST", "/apps/app1/code/publish")!.body).toEqual({ message: "Add the greeting" });
+    expect(text).toContain("is in the app's repository in 6 s: commit 0123456789, 2 files changed");
+    expect(text).toContain("  cloud/main.js");
+    expect(text).toContain("wait_for_deployment");
+  });
+
+  it("says nothing was pushed when the repository changed meanwhile", async () => {
+    const BOTH = token(24);
+    const publish = { kind: "publish", processes: [], stage: "requested" };
+    api.answers.set("POST /apps/app1/code/publish", { data: operation(publish) });
+    endsAfter(0, {
+      ...publish,
+      state: "failed",
+      stage: "failed",
+      error: "The repository changed while the draft was being published, so nothing was pushed. Publish again.",
+      hint: "Publish again: the draft is put on top of what is there now.",
+    });
+    const text = (await call("publish_code", { appObjectId: "app1" }, BOTH)).content[0]!.text;
+    expect(text).toContain("❌ Draft version 3 was not published");
+    expect(text).toContain("nothing was pushed");
+    expect(text).toContain("on top of what is there now");
+  });
+
   it("passes on the API's refusal, e.g. an app with several containers", async () => {
     api.answers.set("POST /apps/app1/code/apply", new ErrorAnswer(409, { code: 330, message: "This app runs on more than one container." }));
     const result = await call("apply_code", { appObjectId: "app1" });

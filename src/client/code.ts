@@ -56,9 +56,9 @@ export interface DraftChange {
 /** Loading the draft into the app's container, or restarting its processes */
 export interface CodeOperation {
   id: string;
-  kind: "apply" | "restart";
+  kind: "apply" | "restart" | "publish";
   state: "running" | "done" | "failed";
-  /** requested, loading, restarting, starting, done, failed */
+  /** requested, loading, restarting, starting, publishing, done, failed */
   stage: string;
   version?: number;
   processes: string[];
@@ -70,4 +70,10 @@ export interface CodeOperation {
   where?: string[];
   hint?: string;
   npm?: { exitCode: number | null; seconds: number; output: string };
+  /** Publish: the commit in the app's repository */
+  commit?: string;
+  /** Publish: the paths the commit changed */
+  changed?: string[];
+  /** Publish: false when the repository already held the draft */
+  pushed?: boolean;
 }

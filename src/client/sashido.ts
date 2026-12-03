@@ -572,6 +572,15 @@ export class SashidoClient {
     return response.data.data;
   }
 
+  /** Starts putting the draft into the app's repository as one commit */
+  async publishCodeDraft(appObjectId: string, message?: string): Promise<CodeOperation> {
+    const response = await this.client.post<{ data: CodeOperation }>(
+      `/apps/${encodeURIComponent(appObjectId)}/code/publish`,
+      message ? { message } : {},
+    );
+    return response.data.data;
+  }
+
   /** Starts a restart of the app's processes, in place */
   async restartApp(appObjectId: string, processes?: string[]): Promise<CodeOperation> {
     const response = await this.client.post<{ data: CodeOperation }>(

@@ -121,6 +121,21 @@ export function registerCodeTools(server: ToolServer, ctx: ToolContext): void {
   );
 
   server.tool(
+    "publish_code",
+    "Keep the code draft for good: put it into the app's repository as one commit in the person's name. The app then builds and deploys from the repository by itself, which restarts it, and the draft is emptied. Use it when the person says the draft is ready; until then apply_code is enough to try it. If the repository changed meanwhile nothing is pushed and it says so. Waits for the commit and says what it changed; follow with wait_for_deployment. Only after the person said to publish.",
+    {
+      appObjectId,
+      message: z.string().max(1000).optional().describe("What changed, in a sentence, for the commit (default: \"Publish the code draft\")"),
+      timeoutSeconds,
+    },
+    async (args) => {
+      const client = ctx.sashido();
+      const op = await client.publishCodeDraft(args.appObjectId, args.message);
+      return text(report(await follow(client, args.appObjectId, op, args.timeoutSeconds)));
+    },
+  );
+
+  server.tool(
     "restart_app",
     "Restart the app's processes in place, without a new deployment: the server (api) and, when it runs, the worker of the scheduled jobs. The app stops answering for some seconds up to a minute. Use it for an app that hangs or leaks memory; for a change of settings or environment variables use deploy_app. Waits for it and says how it went. Tell the person before calling it on an app with users.",
     {
@@ -137,10 +152,10 @@ export function registerCodeTools(server: ToolServer, ctx: ToolContext): void {
 
   server.tool(
     "wait_for_code",
-    "Wait for a load of the code draft or a restart that is still going (after apply_code or restart_app returned before it ended), and say how it went.",
+    "Wait for a load of the code draft, a publish or a restart that is still going (after apply_code, publish_code or restart_app returned before it ended), and say how it went.",
     {
       appObjectId,
-      operationId: z.string().optional().describe("The operation's id, from apply_code or restart_app (default: the last one)"),
+      operationId: z.string().optional().describe("The operation's id, from apply_code, publish_code or restart_app (default: the last one)"),
       timeoutSeconds,
     },
     async (args) => {

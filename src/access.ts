@@ -31,6 +31,8 @@ export interface ToolPolicy {
   localOnly?: boolean;
   /** Needs a token for all apps: one limited to some can't, e.g., add apps */
   allApps?: boolean;
+  /** A second scope the tool needs as well */
+  also?: Scope;
 }
 
 const read = (scope: Scope): ToolPolicy => ({ scope, kind: "read" });
@@ -66,6 +68,8 @@ export const TOOL_POLICY: Record<string, ToolPolicy> = {
   delete_code_file: destructive("code:write"),
   discard_code: destructive("code:write"),
   restart_app: write("deploy"),
+  // a publish is a commit and the build and deployment that follow it
+  publish_code: { ...write("code:write"), also: "deploy" },
   // infrastructure: what runs an app, versions
   get_app_infrastructure: read("account:read"),
   wait_for_deployment: read("apps:read"),
@@ -181,6 +185,9 @@ export function isToolAllowed(
     return false;
   }
   if (access.scopes.indexOf(policy.scope) === -1) {
+    return false;
+  }
+  if (policy.also && access.scopes.indexOf(policy.also) === -1) {
     return false;
   }
   if (access.readOnly && policy.kind !== "read") {

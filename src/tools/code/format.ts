@@ -19,8 +19,32 @@ function npmTail(output: string, lines = 15): string[] {
   return all.slice(-lines).map((line) => `    ${line}`);
 }
 
+/** A publish: the draft put into the app's repository as one commit */
+function describePublish(op: CodeOperation): string[] {
+  if (op.state === "running") {
+    return [`Publishing draft version ${op.version} to the app's repository: ${op.stage} (operation ${op.id}, started ${op.startedAt}).`];
+  }
+  const took = op.seconds !== undefined ? ` in ${op.seconds} s` : "";
+  if (op.state === "failed") {
+    const lines = [`❌ Draft version ${op.version} was not published${took}: ${op.error || "unknown error"}`];
+    return op.hint ? [...lines, op.hint] : lines;
+  }
+  if (op.pushed === false) {
+    return [`The app's repository already held draft version ${op.version}: nothing was pushed, and the draft is emptied.`];
+  }
+  const changed = op.changed || [];
+  return [
+    `Draft version ${op.version} is in the app's repository${took}: commit ${(op.commit || "").slice(0, 10)}, ${changed.length} file${changed.length === 1 ? "" : "s"} changed.`,
+    ...changed.slice(0, 30).map((p) => `  ${p}`),
+    "The draft is emptied. The app now builds and deploys from the repository by itself: wait_for_deployment says when it serves.",
+  ];
+}
+
 /** What an operation has become, in words, with what to do next */
 export function describeOperation(op: CodeOperation): string[] {
+  if (op.kind === "publish") {
+    return describePublish(op);
+  }
   const what = op.kind === "apply" ? `Loading draft version ${op.version} into the running app` : `Restarting ${op.processes.join(" and ") || "the app"}`;
   if (op.state === "running") {
     return [`${what}: ${op.stage} (operation ${op.id}, started ${op.startedAt}).`];
@@ -75,6 +99,8 @@ export function describeDraft(draft: CodeDraft, last: CodeOperation | null): str
     if (last.state === "done" && last.version !== draft.version) {
       lines.push(`The draft has changed since (it is version ${draft.version}): apply_code loads it.`);
     }
+  } else if (last.kind === "publish") {
+    lines.push("Last operation:", ...describeOperation(last));
   } else {
     // only the last operation is known, and a restart says nothing about
     // which version of the draft the app runs
