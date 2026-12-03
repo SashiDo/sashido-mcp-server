@@ -443,6 +443,15 @@ describe("loading the draft and restarting", () => {
     expect(await toolNames(DEPLOYER)).not.toContain("publish_code");
   });
 
+  it("says that nothing was restarted when only the website's files changed", async () => {
+    const apply = { kind: "apply", processes: [], stage: "requested" };
+    api.answers.set("POST /apps/app1/code/apply", { data: operation(apply) });
+    endsAfter(0, { ...apply, state: "done", stage: "done", seconds: 3 });
+    const text = (await call("apply_code", { appObjectId: "app1" })).content[0]!.text;
+    expect(text).toContain("Draft version 3 is loaded in 3 s.");
+    expect(text).toContain("nothing was restarted");
+  });
+
   it("publishes the draft and says what the commit changed and what follows", async () => {
     const BOTH = token(24);
     const publish = { kind: "publish", processes: [], stage: "requested" };

@@ -77,7 +77,9 @@ export function describeOperation(op: CodeOperation): string[] {
   if (op.state === "done") {
     const lines = [
       op.kind === "apply"
-        ? `Draft version ${op.version} is loaded and the app answers with it (${op.processes.join(", ")} restarted${took}).`
+        ? op.processes.length
+          ? `Draft version ${op.version} is loaded and the app answers with it (${op.processes.join(", ")} restarted${took}).`
+          : `Draft version ${op.version} is loaded${took}. Only the website's files changed, so nothing was restarted: the app kept answering.`
         : `Restarted ${op.processes.join(" and ")}${took}; the app answers.`,
     ];
     if (op.npm) {

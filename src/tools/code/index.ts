@@ -193,7 +193,7 @@ export function registerCodeTools(server: ToolServer, ctx: ToolContext): void {
 
   server.tool(
     "apply_code",
-    "Load the code draft into the running app: the files are put in place, npm install runs when package.json changed, and the app's processes restart, so the app stops answering for some seconds up to a minute. Waits for it and says how it went: when the code does not load (a syntax error, a package that is not installed, an error thrown at load) it says why and where. The code is then live but still a draft, not in the app's repository. Tell the person the app restarts before calling it on an app with users.",
+    "Load the code draft into the running app: the files are put in place, npm install runs when package.json changed, and the app's processes restart, so the app stops answering for some seconds up to a minute. A version that changes only the website's files (public/) restarts nothing and the app keeps answering. Waits for it and says how it went: when the code does not load (a syntax error, a package that is not installed, an error thrown at load) it says why and where. The code is then live but still a draft, not in the app's repository. Tell the person the app restarts before calling it on an app with users.",
     { appObjectId, timeoutSeconds },
     async (args) => {
       const client = ctx.sashido();
