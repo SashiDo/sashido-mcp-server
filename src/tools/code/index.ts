@@ -2,6 +2,7 @@ import { z } from "zod";
 import { CodeOperation } from "../../client/code.js";
 import { SashidoClient } from "../../client/sashido.js";
 import { ToolContext, ToolServer } from "../../context.js";
+import { findFile, withPackage } from "./files.js";
 import { describeDraft, describeOperation, describeSettings, size } from "./format.js";
 
 // how often a running operation is looked at (tests make it short)
@@ -55,14 +56,54 @@ export function registerCodeTools(server: ToolServer, ctx: ToolContext): void {
 
   server.tool(
     "read_code_file",
-    "Read a file of the app's code draft. For the code the app's repository holds, use read_cloud_code.",
+    "Read a file of the app's code as the next change should start from: the draft's copy when the draft holds the file, otherwise the file as the app's repository has it. It says which of the two it is. Read a file before writing it again, so nothing that is there is lost; this matters most for package.json.",
     { appObjectId, path },
     async (args) => {
-      const file = await ctx.sashido().readCodeFile(args.appObjectId, args.path);
-      if (file.encoding !== "utf8") {
-        return text(`${file.path} is not text (${size(file.size)}, sha256 ${file.sha256}).`);
+      const found = await findFile(ctx.sashido(), args.appObjectId, args.path);
+      if (found.from === "nowhere") {
+        return text(
+          found.unknown
+            ? `${args.path} is not in the draft, and the app's container could not say whether the repository has it (the app runs an older image or more than one container, or does not answer). read_cloud_code reads the repository's server code.`
+            : `${args.path} is neither in the draft nor in the app's repository.`,
+        );
       }
-      return text(`${file.path} (${size(file.size)}), in the draft:\n\n${file.content}`);
+      const { file } = found;
+      const where = found.from === "draft" ? "in the draft" : "as the app's repository has it (not in the draft)";
+      if (file.encoding !== "utf8" || file.content === undefined) {
+        return text(`${file.path} is not text or too large to show (${size(file.size || 0)}), ${where}.`);
+      }
+      return text(`${file.path} (${size(file.size || 0)}), ${where}:\n\n${file.content}`);
+    },
+  );
+
+  server.tool(
+    "add_package",
+    "Add an npm package to the app, or change its version: one line of the app's package.json, with everything else in it left as it is. The change goes into the draft; apply_code installs it in the running app. Use this, not write_code_file, for packages: writing package.json whole can drop the packages the app already has. Many packages are there without it (express, stripe, twilio, @sendgrid/mail, aws-sdk, jsonwebtoken, moment and others), so check whether the code already loads before adding one.",
+    {
+      appObjectId,
+      name: z.string().describe('The package\'s name on npm, e.g. "zod" or "@sendgrid/mail"'),
+      version: z.string().describe('A version or a range, e.g. "3.23.8" or "^3.23.8"; not "latest"'),
+      dev: z.boolean().optional().describe("A package only the tests need (devDependencies). Default: a package the app runs with"),
+    },
+    async (args) => {
+      const client = ctx.sashido();
+      const found = await findFile(client, args.appObjectId, "package.json");
+      if (found.from === "nowhere" && found.unknown) {
+        return text(
+          "Not added: package.json is not in the draft and the app's container could not say what the repository has, so writing one could drop the packages the app has. Read the app's package.json another way and write it whole with write_code_file.",
+        );
+      }
+      const current = found.from === "nowhere" ? null : (found.file.content ?? null);
+      let next;
+      try {
+        next = withPackage(current, { name: args.name, version: args.version, dev: args.dev });
+      } catch (error) {
+        return { ...text(`Not added: ${(error as Error).message}`), isError: true };
+      }
+      const change = await client.writeCodeFile(args.appObjectId, { path: "package.json", content: next.content });
+      const what = next.before === null ? `Added ${args.name} ${args.version}` : `Changed ${args.name} from ${next.before} to ${args.version}`;
+      const started = found.from === "nowhere" ? " The app had no package.json; a new one was made." : "";
+      return text(`${what} in package.json${args.dev ? " (devDependencies)" : ""}, draft version ${change.version}.${started} It is not installed yet: apply_code loads the draft and installs it.`);
     },
   );
 

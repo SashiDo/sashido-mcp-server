@@ -3,7 +3,7 @@ import { appConfig } from '../config.js';
 import { auditHeaders } from '../audit.js';
 import { AppSettingsView, CustomDomain, SettingsPatch, SettingsUpdate } from './settings.js';
 import { ProcessMetrics, ProcessMetricsRange } from './metrics.js';
-import { CodeDraft, CodeOperation, DraftChange, DraftFile, DraftSettings } from './code.js';
+import { CodeDraft, CodeOperation, DraftChange, DraftFile, RepositoryFile, DraftSettings } from './code.js';
 
 export interface Replicas {
   auto: boolean;
@@ -539,11 +539,38 @@ export class SashidoClient {
     return response.data.data;
   }
 
-  async readCodeFile(appObjectId: string, path: string): Promise<DraftFile> {
-    const response = await this.client.get<{ data: DraftFile }>(`/apps/${encodeURIComponent(appObjectId)}/code/files`, {
-      params: { path },
-    });
-    return response.data.data;
+  /** A file of the draft; null when the draft does not hold it */
+  async readCodeFile(appObjectId: string, path: string): Promise<DraftFile | null> {
+    try {
+      const response = await this.client.get<{ data: DraftFile }>(`/apps/${encodeURIComponent(appObjectId)}/code/files`, {
+        params: { path },
+      });
+      return response.data.data;
+    } catch (error) {
+      if (error instanceof SashidoApiError && error.statusCode === 404) {
+        return null;
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * A file as the app's repository has it, whatever the draft put in its
+   * place in the running app; null when the app's container cannot tell
+   * (an older image, more than one container, no answer)
+   */
+  async readRepositoryFile(appObjectId: string, path: string): Promise<RepositoryFile | null> {
+    try {
+      const response = await this.client.get<{ data: RepositoryFile }>(`/apps/${encodeURIComponent(appObjectId)}/code/base`, {
+        params: { path },
+      });
+      return response.data.data;
+    } catch (error) {
+      if (error instanceof SashidoApiError && (error.statusCode === 409 || error.statusCode === 404)) {
+        return null;
+      }
+      throw error;
+    }
   }
 
   async writeCodeFile(

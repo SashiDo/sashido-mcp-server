@@ -59,6 +59,18 @@ export interface DraftFile {
   content: string;
 }
 
+/** A file as the app's repository has it, told by the app's container */
+export interface RepositoryFile {
+  path: string;
+  /** false: the repository does not have this file */
+  found: boolean;
+  size?: number;
+  encoding?: "utf8" | "base64";
+  content?: string;
+  /** true: too large to show */
+  notShown?: boolean;
+}
+
 export interface DraftChange {
   version: number;
   path: string;

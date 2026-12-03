@@ -92,7 +92,7 @@ const endsAfter = (looks: number, end: Record<string, unknown>) => {
 
 describe("code tools per scope", () => {
   it("shows the changing ones only with code:write, and the restart only with deploy", async () => {
-    const changing = ["write_code_file", "delete_code_file", "discard_code", "apply_code", "test_code"];
+    const changing = ["write_code_file", "add_package", "delete_code_file", "discard_code", "apply_code", "test_code"];
     const reading = ["get_code_status", "read_code_file", "wait_for_code"];
 
     const coder = await toolNames(CODER);
@@ -209,6 +209,79 @@ describe("the draft", () => {
     result = await call("read_code_file", { appObjectId: "app1", path: "public/logo.png" }, READER);
     expect(result.content[0]!.text).toContain("is not text");
     expect(result.content[0]!.text).not.toContain("iVBORw0KGgo=");
+  });
+
+  it("reads a file the draft does not hold as the repository has it, and says which it is", async () => {
+    const missing = new ErrorAnswer(404, { code: 330, message: "package.json is not in the draft." });
+    api.answers.set("GET /apps/app1/code/files", missing);
+    api.answers.set("GET /apps/app1/code/base", {
+      data: { path: "package.json", found: true, size: 60, encoding: "utf8", content: '{"dependencies":{"zod":"^3.23.8"}}' },
+    });
+    let text = (await call("read_code_file", { appObjectId: "app1", path: "package.json" }, READER)).content[0]!.text;
+    expect(lastRequest("GET", "/apps/app1/code/base")!.query).toEqual({ path: "package.json" });
+    expect(text).toContain("as the app's repository has it (not in the draft)");
+    expect(text).toContain('"zod":"^3.23.8"');
+
+    api.answers.set("GET /apps/app1/code/base", { data: { path: "cloud/x.js", found: false } });
+    text = (await call("read_code_file", { appObjectId: "app1", path: "cloud/x.js" }, READER)).content[0]!.text;
+    expect(text).toContain("neither in the draft nor in the app's repository");
+
+    api.answers.set("GET /apps/app1/code/base", new ErrorAnswer(409, { code: 330, message: "The app's container can't say." }));
+    text = (await call("read_code_file", { appObjectId: "app1", path: "cloud/x.js" }, READER)).content[0]!.text;
+    expect(text).toContain("could not say whether the repository has it");
+  });
+
+  it("adds a package to the package.json the app has, and touches nothing else in it", async () => {
+    api.answers.set("GET /apps/app1/code/files", new ErrorAnswer(404, { code: 330, message: "not in the draft" }));
+    api.answers.set("GET /apps/app1/code/base", {
+      data: {
+        path: "package.json",
+        found: true,
+        size: 90,
+        encoding: "utf8",
+        content: JSON.stringify({ name: "shop", version: "2.0.0", scripts: { test: "node t.js" }, dependencies: { zod: "^3.23.8" } }),
+      },
+    });
+    api.answers.set("PUT /apps/app1/code/files", { data: { version: 5, path: "package.json", action: "write", size: 120 } });
+    let text = (await call("add_package", { appObjectId: "app1", name: "dayjs", version: "^1.11.13" })).content[0]!.text;
+    const written = lastRequest("PUT", "/apps/app1/code/files")!.body as { path: string; content: string };
+    expect(written.path).toBe("package.json");
+    expect(JSON.parse(written.content)).toEqual({
+      name: "shop",
+      version: "2.0.0",
+      scripts: { test: "node t.js" },
+      dependencies: { zod: "^3.23.8", dayjs: "^1.11.13" },
+    });
+    expect(text).toContain("Added dayjs ^1.11.13 in package.json, draft version 5.");
+    expect(text).toContain("apply_code");
+
+    // a change of version, and a package for the tests only
+    text = (await call("add_package", { appObjectId: "app1", name: "zod", version: "3.24.0" })).content[0]!.text;
+    expect(text).toContain("Changed zod from ^3.23.8 to 3.24.0");
+    await call("add_package", { appObjectId: "app1", name: "mocha", version: "^10.7.0", dev: true });
+    expect(JSON.parse((lastRequest("PUT", "/apps/app1/code/files")!.body as { content: string }).content).devDependencies).toEqual({ mocha: "^10.7.0" });
+  });
+
+  it("does not add a package when it cannot know what the app has, or the name or version is no good", async () => {
+    const writes = () => api.requests.filter((r) => r.method === "PUT" && r.path === "/apps/app1/code/files").length;
+    const before = writes();
+    api.answers.set("GET /apps/app1/code/files", new ErrorAnswer(404, { code: 330, message: "not in the draft" }));
+    api.answers.set("GET /apps/app1/code/base", new ErrorAnswer(409, { code: 330, message: "can't say" }));
+    let text = (await call("add_package", { appObjectId: "app1", name: "dayjs", version: "^1.11.13" })).content[0]!.text;
+    expect(text).toContain("Not added");
+    expect(text).toContain("could drop the packages the app has");
+
+    api.answers.set("GET /apps/app1/code/base", { data: { path: "package.json", found: false } });
+    text = (await call("add_package", { appObjectId: "app1", name: "dayjs", version: "latest" })).content[0]!.text;
+    expect(text).toContain('"latest" makes every install different');
+    text = (await call("add_package", { appObjectId: "app1", name: "../evil", version: "1.0.0" })).content[0]!.text;
+    expect(text).toContain("is not a package name");
+    expect(writes()).toBe(before);
+
+    // an app without a package.json gets one
+    api.answers.set("PUT /apps/app1/code/files", { data: { version: 6, path: "package.json", action: "write", size: 80 } });
+    text = (await call("add_package", { appObjectId: "app1", name: "dayjs", version: "1.11.13" })).content[0]!.text;
+    expect(text).toContain("The app had no package.json; a new one was made.");
   });
 
   it("writes a file whole and says it does not run yet", async () => {
