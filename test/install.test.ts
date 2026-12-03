@@ -101,6 +101,10 @@ describe("install", () => {
     expect(entry).toMatch(/^---\nname: sashido-backend\n/);
     expect(entry).toContain("`sashido-new-backend`");
     expect(entry).not.toContain("| `new-backend` |");
+    // the pages a skill sends the assistant to come with it, with the same names inside
+    const pages = readdirSync(join(home, ".agents", "skills", "sashido-server-code")).sort();
+    expect(pages).toEqual(["SKILL.md", "advanced.md", "data.md", "functions.md", "writing.md"]);
+    expect(readFileSync(join(home, ".agents", "skills", "sashido-server-code", "functions.md"), "utf8")).toContain("`sashido-server-code`");
     expect(ran).toContain(`codex mcp add sashido --url ${MCP_URL} --bearer-token-env-var ${TOKEN_ENV}`);
   });
 

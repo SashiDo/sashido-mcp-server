@@ -117,7 +117,10 @@ function installSkills(ctx: Ctx, manifest: Manifest): void {
     ctx.log(`  skill ${folder}`);
     if (!ctx.dryRun) {
       mkdirSync(folder, { recursive: true });
-      writeFileSync(join(folder, 'SKILL.md'), standaloneSkill(readFileSync(join(ctx.skillsDir, name, 'SKILL.md'), 'utf8'), names));
+      // SKILL.md and the pages beside it that it sends the assistant to
+      for (const file of readdirSync(join(ctx.skillsDir, name)).filter((f) => f.endsWith('.md'))) {
+        writeFileSync(join(folder, file), standaloneSkill(readFileSync(join(ctx.skillsDir, name, file), 'utf8'), names));
+      }
       if (manifest.skills.indexOf(folder) === -1) {
         manifest.skills.push(folder);
       }

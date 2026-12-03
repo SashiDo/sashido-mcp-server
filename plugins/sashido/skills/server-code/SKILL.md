@@ -33,40 +33,22 @@ These hold whatever the person asks for. When a request goes against one, say wh
 6. **Run the tests.** `test_code`. Tests that do not pass keep the draft out of the repository.
 7. **Keep it only when the person says so.** `publish_code` puts the draft into the app's repository as one commit; the app then builds and deploys by itself, and `wait_for_deployment` says when it serves. Until then nothing is permanent: `discard_code` throws the draft away.
 
-## How to write it
+## Read the part you need
 
-- **Log so it can be found later.** `console.info`, `console.warn` and `console.error` reach the app's logs; `console.log` does not. One line when a function or job starts and one when it fails, with the ids needed to find the case.
-- **Fail clearly.** Throw `new Parse.Error(code, "what the client can show")`. Never swallow an error; never return a success that isn't one.
-- **Small files.** `cloud/main.js` only requires the others: one file per feature under `cloud/`, plain functions under `cloud/lib/` that a test can call without a server.
-- **Slow work is a job, not a function.** Anything that can take more than a few seconds (sending to many people, importing, a report) is a `Parse.Cloud.job`, started with `run_job` or on a schedule with `schedule_job`. A function a client waits for answers fast.
-- **Write tests with the code.** A `test` script in `package.json` and test files under `cloud/tests/`. Node's own `assert` needs no package. Test the plain functions in `cloud/lib/`, above all the rules about who may do what. The tests run inside the running app, with its real data: a test that writes data removes it, and never touches what real users made.
-- **Queries that stay fast.** Ask for what the screen shows, with a limit; filter on the fields you query by, not in code after loading everything. When you add a query on a field of a large class, tell the person in the summary which field it is, so an index can be added.
-- **Large media is not code.** Video and big images go to the app's files (`upload_file`); a page points to their address. A draft is for code and pages.
+Each is a file beside this one. Read it before writing that kind of code; don't work from memory.
 
-## Recipes
+| When you write | Read |
+|---|---|
+| A function, a rule on saving or deleting, a scheduled or long task | `functions.md` |
+| The app's own routes, a webhook, a page rendered on the server, a direct line to the database or another service | `advanced.md` |
+| Queries, how the data is shaped, an index, a change of existing data | `data.md` |
+| Any code at all: logging, structure, tests, packages | `writing.md` |
 
-**Only the owner writes their own records.** A permission on the class says "a signed-in user may create", not "for themselves". Enforce it on the server:
+The short of `writing.md`, because it holds for every line: log with `console.info`, `console.warn` and `console.error` (`console.log` does not reach the app's logs), fail with a clear error, keep files small, and write a test with the code.
 
-```js
-Parse.Cloud.beforeSave("Note", (request) => {
-  if (request.master) return;
-  if (!request.user) throw new Parse.Error(Parse.Error.OPERATION_FORBIDDEN, "Sign in first.");
-  const note = request.object;
-  if (note.isNew()) {
-    note.set("owner", request.user);
-    const acl = new Parse.ACL(request.user);
-    note.setACL(acl);
-  } else if (note.dirty("owner")) {
-    throw new Parse.Error(Parse.Error.OPERATION_FORBIDDEN, "A note keeps its owner.");
-  }
-});
-```
+A website: files under `public/` are served at the app's address, and `public/index.html` is the front page. A page holds only the app ID, the client key and the API URL from `get_app`.
 
-Then check it as two different users: the second must not read or change the first one's note.
-
-**A function that calls a paid service.** The page calls the function; the function checks the user and the input, reads the key from the environment and makes the call. If the variable is missing it fails with an error that names the variable, never with a call without a key.
-
-**A website.** Files under `public/` are served at the app's address: `public/index.html` is the front page. A single-page app is built on the person's machine and its output folder written under `public/`; it initializes the Parse SDK with the app ID, the client key and the API URL from `get_app`.
+Large media is not code: video and big images go to the app's files (`upload_file`), and a page points to their address.
 
 ## Say what is true now
 
