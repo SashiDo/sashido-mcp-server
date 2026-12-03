@@ -26,6 +26,7 @@ These hold whatever the person asks for. When a request goes against one, say wh
 ## Before the first line
 
 - **The app's version.** Writing code into the app needs Parse Server 6.5.11 or newer (`get_app_infrastructure` says what the app runs). On an older one, say so in a sentence and offer the move with the `upgrade-parse-server` skill: it checks the app's existing code first. A new app made for this work is created on 6.5.11 (`create_app` with that version; `list_parse_server_versions` has its exact name).
+- **Which app.** The one the person named, and no other: see the `backend` skill. Turning a prototype or an artifact into an app starts with the question whether to make a new app or use one of theirs. Code written into an app replaces what runs there.
 - **A draft from before.** `get_code_status` first. If a draft is waiting from an earlier conversation, say so before anything else: what is in it, since when, and that it is not kept yet. Ask whether to keep it, go on with it, or throw it away.
 
 ## The path

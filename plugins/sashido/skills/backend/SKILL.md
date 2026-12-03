@@ -23,7 +23,7 @@ If two fit, do `diagnose` before anything that changes the app.
 ## Before any job
 
 1. Call `list_apps`. If it fails for lack of a token, tell the person to create one in the SashiDo Dashboard under Account › Access Tokens (read-only is a safe start) and stop there. Never ask them to paste a token into the chat.
-2. Find which app this project talks to: look in the project for the Parse app ID (environment files, the place the Parse SDK is initialized) and match it to the `appId` of the apps in `list_apps`. If nothing matches and there are several apps, ask which one. Never guess between apps.
+2. **Know which app, and never pick one yourself.** If there is a project, look in it for the Parse app ID (environment files, the place the Parse SDK is initialized) and match it to the `appId` of the apps in `list_apps`. If nothing matches, or there is no project at all (a conversation about an artifact, a prototype, an idea), ask before touching anything: "Shall I make a new app for this, or use one you have?", and name the apps they have. This holds also when they have a single app, and also when one of them looks like a test app: an app may hold real users and data, and what you write into it replaces what was there. Say the name of the app you will work in before the first change.
 3. You see only the tools the token allows. If a step needs a tool you don't have, say which permission the token lacks and go on with what you can do.
 
 ## Four rules for every job
