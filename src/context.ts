@@ -2,6 +2,7 @@ import { McpServer, ToolCallback } from "@modelcontextprotocol/sdk/server/mcp.js
 import type { ZodRawShapeCompat } from "@modelcontextprotocol/sdk/server/zod-compat.js";
 import { z } from "zod";
 import { Access, annotationsFor, isToolAllowed } from "./access.js";
+import { forgetTokenInfo } from "./auth.js";
 import { ParseClient } from "./client/parse.js";
 import { App, SashidoClient } from "./client/sashido.js";
 import { appConfig } from "./config.js";
@@ -37,6 +38,8 @@ export interface ToolContext {
   appName(appObjectId: string): Promise<string>;
   /** An app's objectId from its objectId or its name */
   resolveApp(value: string): Promise<string>;
+  /** The person let this token into an app: it works there from now on */
+  allowApp(appObjectId: string): void;
   /**
    * Set when the server runs without an access token (see stdio.ts): the
    * tools are listed, and every call answers with this instead of running.
@@ -53,7 +56,9 @@ export function createToolContext(
     if (access.appIds && access.appIds.indexOf(appObjectId) === -1) {
       // the API refuses it too; this says why up front
       throw new Error(
-        `This connection is limited to other apps (${access.appIds.join(", ")}).`,
+        access.appIds.length
+          ? `This connection is limited to other apps (${access.appIds.join(", ")}). To work in this one, ask the person with request_app_access.`
+          : "This token works in no app yet: it asks the person for each one. Call request_app_access with the app the person named.",
       );
     }
   };
@@ -82,6 +87,14 @@ export function createToolContext(
       const app = ((await listApps()) || []).find((a) => a.objectId === appObjectId);
       return app ? app.name : appObjectId;
     },
+    allowApp: (appObjectId: string) => {
+      if (access.appIds && access.appIds.indexOf(appObjectId) === -1) {
+        access.appIds.push(appObjectId);
+      }
+      // the apps and the token's own record are asked again
+      apps = null;
+      forgetTokenInfo(token);
+    },
     resolveApp: async (value: string) => {
       const known = await listApps();
       // without account:read the apps can't be listed: take it as an id
@@ -98,7 +111,9 @@ export function createToolContext(
         );
       }
       throw new Error(
-        `No app "${value}". Your apps: ${known.map((a) => `${a.name} (${a.objectId})`).join(", ") || "none"}.`,
+        `No app "${value}" among the apps this token works in: ${known.map((a) => `${a.name} (${a.objectId})`).join(", ") || "none"}.` +
+          // a token limited to some apps may ask the person for another
+          (access.appIds ? " If the person named an app that is not here, ask them for it with request_app_access." : ""),
       );
     },
   };

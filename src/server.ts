@@ -23,6 +23,7 @@ import { registerTypeTools } from './tools/types/index.js';
 import { registerAdvisorTools } from './tools/advisor/index.js';
 import { registerCodeTools } from './tools/code/index.js';
 import { registerRoleTools } from './tools/roles/index.js';
+import { registerRequestTools } from './tools/requests/index.js';
 
 import { SERVER_NAME, SERVER_VERSION } from './version.js';
 
@@ -45,6 +46,7 @@ export const SERVER_INSTRUCTIONS = [
 /** Tool groups (the `features` option), each the folder under src/tools */
 export const TOOL_GROUPS: Record<string, (server: ToolServer, ctx: ToolContext) => void> = {
   apps: registerAppTools,
+  requests: registerRequestTools,
   builds: registerBuildTools,
   deployments: registerDeploymentTools,
   infrastructure: registerInfrastructureTools,

@@ -83,6 +83,11 @@ export function accessFromTokenInfo(info: TokenInfo, local: boolean): Access {
   };
 }
 
+/** What was learned of a token is asked again: its apps just changed */
+export function forgetTokenInfo(token: string): void {
+  cache.delete(tokenHash(token));
+}
+
 /** For tests */
 export function clearTokenInfoCache(): void {
   cache.clear();

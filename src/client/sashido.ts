@@ -180,6 +180,26 @@ export interface BuildLog {
  * The SashiDo API with a personal access token. The token's scopes decide
  * what each call may do; app keys are never returned to it.
  */
+/** An app the token may ask the person for, or already reaches */
+export interface AskableApp {
+  objectId: string;
+  name: string;
+  allowed: boolean;
+}
+
+/** Something asked of the person, and how it stands */
+export interface AssistantRequest {
+  id: string;
+  kind: 'app_access' | 'secret';
+  state: 'waiting' | 'approved' | 'denied' | 'expired';
+  app: { objectId: string; name: string };
+  name?: string;
+  why?: string;
+  expiresAt: string;
+  /** What to say or do now, in the API's words */
+  next: string;
+}
+
 export class SashidoClient {
   private client: AxiosInstance;
 
@@ -691,6 +711,24 @@ export class SashidoClient {
       name: engineName,
       billingPolicy,
     });
+  }
+
+  // The person's apps and which of them this token reaches - GET /requests/apps
+  async askableApps(): Promise<AskableApp[]> {
+    const response = await this.client.get<{ data: AskableApp[] }>('/requests/apps');
+    return response.data.data;
+  }
+
+  // Asks the person for an app or for a secret - POST /requests
+  async createRequest(body: { kind: 'app_access' | 'secret'; appObjectId: string; name?: string; why?: string }): Promise<AssistantRequest> {
+    const response = await this.client.post<{ data: AssistantRequest }>('/requests', body);
+    return response.data.data;
+  }
+
+  // How a request to the person stands - GET /requests/{id}
+  async getRequest(requestId: string): Promise<AssistantRequest> {
+    const response = await this.client.get<{ data: AssistantRequest }>(`/requests/${encodeURIComponent(requestId)}`);
+    return response.data.data;
   }
 
   // The access token: scopes, apps, expiry and user - GET /tokens/current

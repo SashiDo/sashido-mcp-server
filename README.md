@@ -173,11 +173,12 @@ A client only sees the tools its token and options allow. The SashiDo API checks
 
 ## Tools
 
-96 tools in these groups (the names are what `features` takes):
+99 tools in these groups (the names are what `features` takes):
 
 | Group | Tools |
 |---|---|
 | `apps` | `list_apps`, `get_app`, `create_app`, `update_app_name` |
+| `requests` | `request_app_access`, `request_secret`, `get_request`: what only the person decides. A token can be made to ask for each app; a secret's value is typed by the person and never passes through the assistant |
 | `audit` | `get_audit_log`: who did what and through which client (dashboard, API, MCP) |
 | `builds` | `list_builds`, `get_build_log`, `trigger_build`, `cancel_build` |
 | `deployments` | `get_deployment_info`, `deploy_app`, `cancel_deployment` |

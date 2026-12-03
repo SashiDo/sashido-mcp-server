@@ -118,6 +118,11 @@ export const TOOL_POLICY: Record<string, ToolPolicy> = {
   get_object: read("data:read"),
   create_object: write("data:write"),
   create_objects: write("data:write"),
+  // asking the person: for an app, or for a secret only they type. Asking
+  // changes nothing by itself, so it is there in read-only mode too.
+  request_app_access: read("apps:read"),
+  request_secret: read("apps:read"),
+  get_request: read("apps:read"),
   // roles: who is in which group; changing one changes what people may do
   list_roles: read("data:read"),
   list_role_members: read("data:read"),

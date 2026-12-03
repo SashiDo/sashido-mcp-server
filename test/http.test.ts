@@ -155,7 +155,7 @@ describe("stateless", () => {
     expect(api.requests.some((r) => r.path === "/apps/app1/parse/classes/Post")).toBe(true);
 
     const unknown = await rpc("tools/call", { name: "query_objects", arguments: { appObjectId: "Nope", className: "Post" } }, FULL);
-    expect(JSON.stringify(await unknown.json())).toMatch(/No app \\"Nope\\". Your apps: Shop \(app1\), Blog \(app2\)/);
+    expect(JSON.stringify(await unknown.json())).toMatch(/No app \\"Nope\\" among the apps this token works in: Shop \(app1\), Blog \(app2\)/);
   });
 
   it("gets a build's log", async () => {
