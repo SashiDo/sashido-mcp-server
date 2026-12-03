@@ -121,6 +121,7 @@ describe("the draft", () => {
     expect(text).toContain("by Ani via Claude Code");
     expect(text).toContain("cloud/old.js");
     expect(text).toContain("not loaded into the running app yet: apply_code");
+    expect(text).toContain("Not kept yet: this draft is not in the app's repository");
   });
 
   it("says when the draft has changed since the last load", async () => {

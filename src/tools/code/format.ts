@@ -144,6 +144,10 @@ export function describeDraft(draft: CodeDraft, last: CodeOperation | null): str
     lines.push(describeSettings(draft.settings));
   }
   lines.push("");
+  // a draft is easy to forget: it runs, so the work looks finished
+  lines.push(
+    `Not kept yet: this draft is not in the app's repository${draft.updatedAt ? ` (last changed ${draft.updatedAt})` : ""}. When the person is done with it, ask whether to keep it (publish_code) or throw it away (discard_code); don't leave it waiting unmentioned.`,
+  );
   const loaded = describeLoaded(draft);
   if (loaded) {
     lines.push(loaded);

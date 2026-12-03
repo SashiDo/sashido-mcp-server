@@ -23,6 +23,11 @@ These hold whatever the person asks for. When a request goes against one, say wh
 
 `write_code_file` refuses a file that holds what looks like a real secret. Fix the code; don't route around the refusal.
 
+## Before the first line
+
+- **The app's version.** Writing code into the app needs Parse Server 6.5.11 or newer (`get_app_infrastructure` says what the app runs). On an older one, say so in a sentence and offer the move with the `upgrade-parse-server` skill: it checks the app's existing code first. A new app made for this work is created on 6.5.11 (`create_app` with that version; `list_parse_server_versions` has its exact name).
+- **A draft from before.** `get_code_status` first. If a draft is waiting from an earlier conversation, say so before anything else: what is in it, since when, and that it is not kept yet. Ask whether to keep it, go on with it, or throw it away.
+
 ## The path
 
 1. **Read what is there.** `get_code_status`, then `read_code_file` for each file you will change: it gives the draft's copy, or the file as the app's repository has it. Never write a file whole without having read it.
@@ -31,7 +36,9 @@ These hold whatever the person asks for. When a request goes against one, say wh
 4. **Try it in the app.** `apply_code` loads the draft into the running app. When server code or a package changed, **the app stops answering while it restarts**, from seconds to a minute: on an app that people use, say so and ask first. A change of pages only (`public/`) restarts nothing. If it fails, it says why and where; fix and load again.
 5. **Check as a real client.** Call the function with `call_cloud_function`, once the way it should work and once the way it must refuse (not signed in, someone else's record, bad input). Read `get_logs` for what your code logged.
 6. **Run the tests.** `test_code`. Tests that do not pass keep the draft out of the repository.
-7. **Keep it only when the person says so.** `publish_code` puts the draft into the app's repository as one commit; the app then builds and deploys by itself, and `wait_for_deployment` says when it serves. Until then nothing is permanent: `discard_code` throws the draft away.
+7. **Keep it only when the person says so, and always ask.** `publish_code` puts the draft into the app's repository as one commit; the app then builds and deploys by itself, and `wait_for_deployment` says when it serves. Until then nothing is permanent: `discard_code` throws the draft away.
+
+**Never leave a draft unmentioned.** A draft runs, so the work looks finished, and it is not: it is not in the repository. Whenever a piece of work is done and tried, end with the question, in plain words: "This runs in your app now but is not saved for good yet. Shall I save it?" Ask again when the person says they are done, changes the subject, or thanks you. One short line each time, not a lecture.
 
 ## Read the part you need
 
