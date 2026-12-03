@@ -3,7 +3,7 @@ import { appConfig } from '../config.js';
 import { auditHeaders } from '../audit.js';
 import { AppSettingsView, CustomDomain, SettingsPatch, SettingsUpdate } from './settings.js';
 import { ProcessMetrics, ProcessMetricsRange } from './metrics.js';
-import { CodeDraft, CodeOperation, DraftChange, DraftFile } from './code.js';
+import { CodeDraft, CodeOperation, DraftChange, DraftFile, DraftSettings } from './code.js';
 
 export interface Replicas {
   auto: boolean;
@@ -563,6 +563,14 @@ export class SashidoClient {
 
   async discardCodeDraft(appObjectId: string): Promise<DraftChange> {
     const response = await this.client.post<{ data: DraftChange }>(`/apps/${encodeURIComponent(appObjectId)}/code/discard`);
+    return response.data.data;
+  }
+
+  async updateCodeSettings(appObjectId: string, patch: Partial<DraftSettings>): Promise<DraftSettings> {
+    const response = await this.client.patch<{ data: DraftSettings }>(
+      `/apps/${encodeURIComponent(appObjectId)}/code/settings`,
+      patch,
+    );
     return response.data.data;
   }
 

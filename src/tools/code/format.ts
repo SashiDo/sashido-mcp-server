@@ -1,4 +1,4 @@
-import { CodeDraft, CodeOperation } from "../../client/code.js";
+import { CodeDraft, CodeOperation, DraftSettings } from "../../client/code.js";
 
 export function size(bytes: number): string {
   if (bytes < 1024) {
@@ -74,6 +74,29 @@ export function describeOperation(op: CodeOperation): string[] {
   return lines;
 }
 
+/** What the app's owner turned on or off, in a line */
+export function describeSettings(settings: DraftSettings): string {
+  return [
+    settings.restoreAtStart
+      ? "A new container of the app takes the draft that last loaded and ran (restoreAtStart: on)."
+      : "A new container of the app starts with the code of the repository, not the draft (restoreAtStart: off).",
+    settings.containers === "all" ? "The draft is loaded into every container of the app." : "The draft is loaded into an app that runs one container.",
+  ].join(" ");
+}
+
+/** Which version the app's container holds, when it could be asked */
+function describeLoaded(draft: CodeDraft): string | null {
+  if (draft.loaded === undefined) {
+    return null;
+  }
+  if (draft.loaded === null) {
+    return "The app runs nothing of the draft now: apply_code loads it.";
+  }
+  return draft.loaded.version === draft.version
+    ? `The app runs this version of the draft (${draft.version}).`
+    : `The app runs version ${draft.loaded.version} of the draft; the draft is now version ${draft.version}: apply_code loads it.`;
+}
+
 /** The draft's files, what it removes, its size against the limits, and the last operation */
 export function describeDraft(draft: CodeDraft, last: CodeOperation | null): string[] {
   if (!draft.files.length && !draft.deletes.length) {
@@ -91,7 +114,18 @@ export function describeDraft(draft: CodeDraft, last: CodeOperation | null): str
   if (limits.maxFileBytes) {
     lines.push(`Limits: ${size(limits.maxFileBytes)} a file${limits.maxFiles ? `, ${limits.maxFiles} files` : ""}.`);
   }
+  if (draft.settings) {
+    lines.push(describeSettings(draft.settings));
+  }
   lines.push("");
+  const loaded = describeLoaded(draft);
+  if (loaded) {
+    lines.push(loaded);
+    if (last) {
+      lines.push("Last operation:", ...describeOperation(last));
+    }
+    return lines;
+  }
   if (!last) {
     lines.push("The draft was not loaded into the running app yet: apply_code does it.");
   } else if (last.kind === "apply") {

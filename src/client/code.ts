@@ -34,6 +34,20 @@ export interface CodeDraft {
   deletes: Array<{ path: string; at: string; by: DraftAuthor }>;
   totalBytes: number;
   limits?: Partial<DraftLimits>;
+  settings?: DraftSettings;
+  /**
+   * What the app's container holds: the draft's version loaded in it, null
+   * when none is, missing when the container could not be asked
+   */
+  loaded?: { version: number } | null;
+}
+
+/** What the app's owner can turn on and off about the draft */
+export interface DraftSettings {
+  /** A container that starts takes the draft that last loaded and ran */
+  restoreAtStart: boolean;
+  /** one: an app with one container only; all: every container of the app */
+  containers: "one" | "all";
 }
 
 export interface DraftFile {

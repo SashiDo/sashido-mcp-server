@@ -2,7 +2,7 @@ import { z } from "zod";
 import { CodeOperation } from "../../client/code.js";
 import { SashidoClient } from "../../client/sashido.js";
 import { ToolContext, ToolServer } from "../../context.js";
-import { describeDraft, describeOperation, size } from "./format.js";
+import { describeDraft, describeOperation, describeSettings, size } from "./format.js";
 
 // how often a running operation is looked at (tests make it short)
 const POLL_MS = Number(process.env.SASHIDO_POLL_MS) || 4000;
@@ -99,13 +99,41 @@ export function registerCodeTools(server: ToolServer, ctx: ToolContext): void {
 
   server.tool(
     "discard_code",
-    "Throw the whole code draft away: every file written and every removal. It cannot be undone. The running app keeps what was loaded into it until its next deployment (deploy_app), which brings back the code of its repository. Only after the person said to.",
-    { appObjectId },
+    "Throw the whole code draft away: every file written and every removal. It cannot be undone. Use it when the draft broke the app: after it, no new container of the app takes the draft again. The container that runs now keeps what was loaded into it until the app is deployed; restoreRepository does that in the same step and brings back the code of the repository. Only after the person said to.",
+    {
+      appObjectId,
+      restoreRepository: z
+        .boolean()
+        .optional()
+        .describe("Also deploy the app again, so it runs the code of its repository (needs the deploy scope; the app restarts)"),
+    },
     async (args) => {
-      const change = await ctx.sashido().discardCodeDraft(args.appObjectId);
-      return text(
-        `The draft is discarded (version ${change.version}). If it was loaded into the running app, the app still runs it: deploy_app brings back the code of the repository.`,
-      );
+      const client = ctx.sashido();
+      const change = await client.discardCodeDraft(args.appObjectId);
+      const done = `The draft is discarded (version ${change.version}): no new container of the app takes it again.`;
+      if (!args.restoreRepository) {
+        return text(`${done} If it was loaded into the running app, the app still runs it: deploy_app brings back the code of the repository.`);
+      }
+      try {
+        await client.deployApp(args.appObjectId);
+      } catch (error) {
+        const why = error instanceof Error ? error.message : String(error);
+        return text(`${done}\n\n❌ The app was not deployed again, so it still runs what was loaded into it: ${why}`);
+      }
+      return text(`${done} The app is being deployed again with the code of its repository: wait_for_deployment says when it serves.`);
+    },
+  );
+
+  server.tool(
+    "update_code_settings",
+    "Turn on or off whether a new container of the app takes the code draft by itself (restoreAtStart). On: when the app's container is replaced, for a deployment or by the platform, it loads the draft that last loaded and ran. Off: a new container starts with the code of the repository, and the draft is loaded again only with apply_code. get_code_status shows the current value.",
+    {
+      appObjectId,
+      restoreAtStart: z.boolean().describe("true: a new container takes the draft; false: it starts with the repository's code"),
+    },
+    async (args) => {
+      const settings = await ctx.sashido().updateCodeSettings(args.appObjectId, { restoreAtStart: args.restoreAtStart });
+      return text(describeSettings(settings));
     },
   );
 

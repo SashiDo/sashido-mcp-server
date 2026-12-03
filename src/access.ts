@@ -67,6 +67,7 @@ export const TOOL_POLICY: Record<string, ToolPolicy> = {
   apply_code: write("code:write"),
   delete_code_file: destructive("code:write"),
   discard_code: destructive("code:write"),
+  update_code_settings: write("code:write"),
   restart_app: write("deploy"),
   // a publish is a commit and the build and deployment that follow it
   publish_code: { ...write("code:write"), also: "deploy" },

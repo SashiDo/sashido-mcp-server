@@ -140,6 +140,54 @@ describe("the draft", () => {
     expect(text).toContain("not known from a restart");
   });
 
+  it("says which version the app runs when the container told, and the settings", async () => {
+    const settings = { restoreAtStart: true, containers: "one" };
+    api.answers.set("GET /apps/app1/code", { data: { ...DRAFT, settings, loaded: { version: 3 } } });
+    api.answers.set("GET /apps/app1/code/operations/latest", {
+      data: operation({ kind: "restart", version: undefined, state: "done", stage: "done", seconds: 13 }),
+    });
+    let text = (await call("get_code_status", { appObjectId: "app1" })).content[0]!.text;
+    expect(text).toContain("The app runs this version of the draft (3).");
+    expect(text).toContain("restoreAtStart: on");
+    expect(text).not.toContain("not known from a restart");
+
+    api.answers.set("GET /apps/app1/code", { data: { ...DRAFT, settings, loaded: { version: 2 } } });
+    text = (await call("get_code_status", { appObjectId: "app1" })).content[0]!.text;
+    expect(text).toContain("The app runs version 2 of the draft; the draft is now version 3: apply_code loads it.");
+
+    api.answers.set("GET /apps/app1/code", { data: { ...DRAFT, settings: { ...settings, restoreAtStart: false }, loaded: null } });
+    text = (await call("get_code_status", { appObjectId: "app1" })).content[0]!.text;
+    expect(text).toContain("The app runs nothing of the draft now");
+    expect(text).toContain("restoreAtStart: off");
+    api.answers.set("GET /apps/app1/code", { data: DRAFT });
+  });
+
+  it("turns taking the draft at start on and off", async () => {
+    api.answers.set("PATCH /apps/app1/code/settings", { data: { restoreAtStart: false, containers: "one" } });
+    const result = await call("update_code_settings", { appObjectId: "app1", restoreAtStart: false });
+    expect(lastRequest("PATCH", "/apps/app1/code/settings")!.body).toEqual({ restoreAtStart: false });
+    expect(result.content[0]!.text).toContain("starts with the code of the repository");
+  });
+
+  it("discards and brings the repository's code back in one step", async () => {
+    const BOTH = token(24);
+    api.tokens.set(BOTH, { scopes: ["account:read", "apps:read", "code:write", "deploy"], appIds: null });
+    api.answers.set("POST /apps/app1/code/discard", {
+      data: { version: 9, path: "", action: "discard", size: 0, at: "2026-12-03T10:07:00.000Z" },
+    });
+    const before = api.requests.length;
+    let text = (await call("discard_code", { appObjectId: "app1", restoreRepository: true }, BOTH)).content[0]!.text;
+    const made = api.requests.slice(before).filter((r) => r.method === "POST").map((r) => r.path);
+    expect(made[0]).toBe("/apps/app1/code/discard");
+    expect(made.some((path) => /deploy/.test(path))).toBe(true);
+    expect(text).toContain("no new container of the app takes it again");
+    expect(text).toContain("wait_for_deployment");
+
+    // without the deploy scope the draft is still discarded, and it says what was not done
+    text = (await call("discard_code", { appObjectId: "app1", restoreRepository: true }, CODER)).content[0]!.text;
+    expect(text).toContain("The draft is discarded");
+  });
+
   it("says an empty draft is empty", async () => {
     api.answers.set("GET /apps/app1/code", { data: { version: 0, updatedAt: null, files: [], deletes: [], totalBytes: 0 } });
     api.answers.set("GET /apps/app1/code/operations/latest", new ErrorAnswer(404, { code: 330, message: "No such operation." }));
