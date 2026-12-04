@@ -141,6 +141,24 @@ describe("the draft", () => {
     expect(text).toContain("not known from a restart");
   });
 
+  it("says when the container loads the draft by itself after a start, and when a load did not end well", async () => {
+    api.answers.set("GET /apps/app1/code/operations/latest", { data: operation({ state: "done", stage: "done" }) });
+    api.answers.set("GET /apps/app1/code", {
+      data: { ...DRAFT, loaded: null, loading: { version: 3, since: "2026-12-04T10:00:00.000Z", atStart: true } },
+    });
+    let text = (await call("get_code_status", { appObjectId: "app1" })).content[0]!.text;
+    expect(text).toContain("started again and is loading draft version 3 by itself since 2026-12-04T10:00:00.000Z");
+    expect(text).toContain("the code of its last build (what was published), not with the draft");
+    expect(text).not.toContain("The app runs nothing of the draft now");
+
+    api.answers.set("GET /apps/app1/code", {
+      data: { ...DRAFT, loaded: null, lastLoad: { version: 3, error: "the build failed", at: "2026-12-04T10:05:00.000Z" } },
+    });
+    text = (await call("get_code_status", { appObjectId: "app1" })).content[0]!.text;
+    expect(text).toContain("The last load of draft version 3 into the app did not end well (2026-12-04T10:05:00.000Z): the build failed");
+    expect(text).toContain("not the draft");
+  });
+
   it("says which version the app runs when the container told, and the settings", async () => {
     const settings = { restoreAtStart: true, containers: "one" };
     api.answers.set("GET /apps/app1/code", { data: { ...DRAFT, settings, loaded: { version: 3 } } });

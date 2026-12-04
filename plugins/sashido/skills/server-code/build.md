@@ -18,6 +18,7 @@ The app says it has a build step with a script named **`sashido-build`** in its 
 - Compilers, linters and bundlers go under `devDependencies`. The platform installs them for the build; in the built image they are removed again after it.
 - It runs on every load that changed a file, not only when `package.json` changed.
 - A build that fails stops the load. Nothing is restarted and the app keeps answering with the last code that built. `apply_code` shows the end of what the build printed: the compiler's lines.
+- **When the app's container starts again** (a deploy, a restart, the platform moving it), a draft that was loaded and not published has to be built again there. The app comes up at once with the published code and builds the draft right after, which takes minutes; then it switches to the draft by itself. During those minutes the person sees the published version, not their latest. `get_code_status` says exactly that while it lasts ("started again and is loading draft version N by itself"), and says so too if that build failed. Tell the person before they wonder; publishing the draft (`publish_code`) ends the difference for good.
 - A build that fails while the image is built fails that build; `get_build_log` has its output, and the app stays on the previous image.
 
 ## Where the files go

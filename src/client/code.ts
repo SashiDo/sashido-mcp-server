@@ -40,6 +40,14 @@ export interface CodeDraft {
    * when none is, missing when the container could not be asked
    */
   loaded?: { version: number } | null;
+  /**
+   * Set while the container loads a version. atStart: the container started
+   * and loads the draft again by itself; until it ends the app runs the
+   * code of its last build
+   */
+  loading?: { version: number; since: string | null; atStart: boolean };
+  /** Set when the last load in the container failed or was interrupted */
+  lastLoad?: { version: number; error: string; at: string | null };
 }
 
 /** What the app's owner can turn on and off about the draft */

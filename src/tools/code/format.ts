@@ -121,6 +121,17 @@ function describeLoaded(draft: CodeDraft): string | null {
   if (draft.loaded === undefined) {
     return null;
   }
+  if (draft.loading) {
+    const since = draft.loading.since ? ` since ${draft.loading.since}` : "";
+    return draft.loading.atStart
+      ? `⏳ The app's container started again and is loading draft version ${draft.loading.version} by itself${since}: it installs the packages and runs the app's build step, which takes minutes. Until that ends the app answers with the code of its last build (what was published), not with the draft. Nothing is wrong and nothing has to be done: say so to the person, and look again with get_code_status in a few minutes.`
+      : `⏳ Draft version ${draft.loading.version} is being loaded into the app${since}. Until that ends the app answers with what it ran before.`;
+  }
+  if (draft.lastLoad) {
+    const at = draft.lastLoad.at ? ` (${draft.lastLoad.at})` : "";
+    const runs = draft.loaded ? `version ${draft.loaded.version} of the draft` : "the code of its last build (what was published), not the draft";
+    return `❌ The last load of draft version ${draft.lastLoad.version} into the app did not end well${at}: ${draft.lastLoad.error} The app runs ${runs}. Tell the person; apply_code loads the draft again and shows why it fails.`;
+  }
   if (draft.loaded === null) {
     return "The app runs nothing of the draft now: apply_code loads it.";
   }
