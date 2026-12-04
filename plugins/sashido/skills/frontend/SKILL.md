@@ -125,6 +125,13 @@ Mind:
 - A request is cut after 30 seconds. A page that renders longer than that needs another design.
 - Remember in the app's memory: the framework and its version, where its sources are, and what the build runs.
 
+**A known limit, for Next.js:** when the app's image is built (after `publish_code` or a push), `next build` can fail with `EPERM: operation not permitted, copyfile ...`. That is the platform's build machines, not the person's code: some of them refuse that file copy. Say so plainly before they choose Next.js, and when it happens:
+
+- The app is not harmed: it stays on its previous image, and a draft that is loaded keeps working (loading a draft is not affected).
+- Build again (`trigger_build`, after asking): the next build may run on a machine where it passes. Do not change the code to get around it.
+- If it fails three times in a row, it is not theirs to fix: `contact_support`, as the `diagnose` skill says.
+- A build with TypeScript only passed on those machines. Astro rendered on the server was not tried there.
+
 Not tried, so try on the app before promising: Next.js 15 and later, image optimisation, middleware, incremental regeneration; SvelteKit, Nuxt, Remix (each has a Node adapter that mounts the same way, by its docs).
 
 ## Inner pages
