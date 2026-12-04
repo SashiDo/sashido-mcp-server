@@ -52,6 +52,8 @@ Parse.serverURL = API_URL; // from get_app: serverUrl, or publicServerUrl with a
 
 ## By framework
 
+**One frontend per app.** Pick one way of building the site (Next.js, or Astro, or a Vite app, or plain files) and stay with it. Several frameworks in one app share one build, one set of packages and one small container: every load builds all of them, the packages grow by hundreds of megabytes each, and a failure in one stops the others. If the person asks for a second site of another kind, say so and suggest a second app for it.
+
 | Built with | Build | Output to send | Mind |
 |---|---|---|---|
 | Vite (React, Vue, Svelte, Solid) | `npm run build` | `dist/` | Public values are `VITE_*`. With a client-side router, see "Inner pages" |
