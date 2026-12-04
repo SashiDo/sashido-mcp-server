@@ -16,6 +16,7 @@ Start from what the person reported, and get the time it started if they know it
 - **Slow, restarting, out of memory, "do I need a bigger engine"**: `get_process_metrics` first. It shows CPU, memory, event loop lag and restarts over time, the limits, and what stands out.
 - **An error, something fails**: `get_error_logs` first. An error names the function or the kind of data and the message.
 - **"It worked before", "what changed"**: `get_deployment_info` first. It shows what started each deployment (a build and its commit, a setting, an environment variable) and who.
+- **"It got slower over weeks", "did traffic grow?", "the database is big"**: `get_app_metrics` first. It shows requests, traffic, database and file storage by day, the change over the period and the highest day.
 - **Not answering at all**: `check_app_health`, then `list_builds` and `get_build_log` if the last build failed.
 
 Then get the other two. The answer is almost always where they meet.
@@ -34,8 +35,12 @@ Typical pictures:
 | Errors start exactly at a deployment | That deployment: its commit or its changed setting |
 | Restarts with no memory growth | A crash: the error log has the stack |
 | Nothing changed on our side, errors on calls to another service | That service, or its key in the environment variables |
+| Requests a day grew steadily, CPU with them | Load: more engines or a bigger one, after checking for one heavy query |
+| Objects and index size grew, queries got slower, requests did not | A query without an index for its filter: `get_app_advice` names it |
 
-No change near the start is also a finding: say it, and look at load and data growth.
+No change near the start is also a finding: say it, and look at load and data growth with `get_app_metrics`: requests that doubled, or a database that grew past what its indexes cover, explain a slowdown that no deployment does.
+
+`get_process_metrics` and `get_app_metrics` answer different questions. The first is the engines, by the minute: CPU, memory, lag, restarts. The second is the app's use, by days in UTC; the last day can be today, still being counted. More requests with the same code means load; the same requests with more CPU means the code or the data.
 
 ## 3. Read the code that really runs
 
@@ -59,3 +64,16 @@ If you are not sure, say what you know, what you suspect and what would confirm 
 - **In the code**: change it in the repository. It goes live with a push; then `wait_for_deployment`, and look at the same metric or error again after a few minutes to see that it is gone. Say what you saw.
 - **A bigger engine, more instances, high availability**: these change the bill and only the app's owner can do them. Say what it would change and that the bill changes with it, and ask before calling them. Recommend them only when the evidence is load, not a fault in the code.
 - **A restart** (`deploy_app`) clears a leak for a while and fixes nothing. Offer it as a stopgap, and say that it is one.
+
+## 6. When it is not theirs to fix
+
+Some causes are on SashiDo's side, or cannot be seen with these tools: the app does not answer and nothing in its builds, deployments or logs says why; a build fails in a step the person's code does not reach; the numbers are healthy and the fault remains. Then say that plainly, and offer to write to SashiDo support for them.
+
+`contact_support` sends a request in the person's name; the answer comes to their email. It needs a token that may do it (the scope `support:write`); without the tool, give them the text to send from the dashboard's help button.
+
+1. Write it for someone who has not seen this conversation: what happens and since when (UTC), what was expected, what you checked and what each check showed (the error's exact text, the deployment and its time, the metric and its number), and what the person needs.
+2. Leave out every secret: no key, token, password or connection string. Leave out other people's data from the app.
+3. Call it once without `confirmed`: it sends nothing and gives the text back. Show the person that exact text and ask.
+4. After their yes, call it with `confirmed: true`. Tell them the request's number and that the answer comes by email.
+
+Do not use it for what the tools can answer, to ask how to do something the docs cover, or twice for the same problem: an account has five a day.

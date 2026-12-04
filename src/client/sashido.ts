@@ -198,6 +198,32 @@ export interface AppMemory {
   limits: { maxNotes: number; maxTextLength: number };
 }
 
+/** One daily metric of an app over a period */
+export interface AppMetric {
+  name: string;
+  what: string;
+  unit: "count" | "bytes";
+  /** total: summed over the period; level: as of the last day */
+  kind: "total" | "level";
+  latest: number;
+  first: number;
+  total: number;
+  peak: number;
+  peakOn: string | null;
+}
+
+export interface AppMetricsSummary {
+  days: number;
+  from: string | null;
+  to: string | null;
+  metrics: AppMetric[];
+}
+
+export interface SupportRequestSent {
+  ticketId: string;
+  answerTo: string;
+}
+
 export interface AppMemoryChange {
   note?: AppMemoryNote;
   waiting?: { requestId: string; next: string };
@@ -734,6 +760,30 @@ export class SashidoClient {
       name: engineName,
       billingPolicy,
     });
+  }
+
+  // Requests, traffic and storage by day - GET /apps/{id}/metrics/summary
+  // null when the API doesn't have the route yet
+  async getAppMetricsSummary(appObjectId: string, days: number): Promise<AppMetricsSummary | null> {
+    try {
+      const response = await this.client.get<{ data: AppMetricsSummary }>(
+        `/apps/${encodeURIComponent(appObjectId)}/metrics/summary`,
+        { params: { days } },
+      );
+      const data = response.data && response.data.data;
+      return data && Array.isArray(data.metrics) ? data : null;
+    } catch (e) {
+      if (e instanceof SashidoApiError && e.statusCode === 404 && e.code === undefined) {
+        return null;
+      }
+      throw e;
+    }
+  }
+
+  // A request to SashiDo support - POST /apps/{id}/support
+  async contactSupport(appObjectId: string, body: { kind: string; subject: string; message: string }): Promise<SupportRequestSent> {
+    const response = await this.client.post<{ data: SupportRequestSent }>(`/apps/${encodeURIComponent(appObjectId)}/support`, body);
+    return response.data.data;
   }
 
   // What is known about an app - GET /apps/{id}/memory

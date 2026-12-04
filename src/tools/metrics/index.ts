@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ToolContext, ToolServer } from "../../context.js";
 import { PROCESS_METRICS_RANGES } from "../../client/metrics.js";
 import { formatProcessMetrics } from "./format.js";
+import { registerUsageTools } from "./usage.js";
 
 // How the processes of an app are doing: CPU, memory, event loop lag and
 // restarts over time, what runs now, and what stands out. The API works the
@@ -10,6 +11,7 @@ import { formatProcessMetrics } from "./format.js";
 const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
 
 export function registerMetricsTools(server: ToolServer, ctx: ToolContext): void {
+  registerUsageTools(server, ctx);
   server.tool(
     "get_process_metrics",
     "How an app's processes (api, worker) are doing: CPU, memory, event loop lag and restarts over a period, what each engine uses right now against its limits, restart and deploy events, and what stands out (a memory leak, an engine at its memory or CPU limit, a blocked event loop, a process that keeps restarting) with what to do about it. Use it to find why an app is slow or restarting, or whether it needs a bigger engine or more engines.",

@@ -14,6 +14,7 @@ export type Scope =
   | "apps:write"
   | "deploy"
   | "code:write"
+  | "support:write"
   | "env:read"
   | "env:write"
   | "settings:read"
@@ -93,6 +94,10 @@ export const TOOL_POLICY: Record<string, ToolPolicy> = {
   check_app_health: read("apps:read"),
   // CPU, memory, event loop lag and restarts over time, with what stands out
   get_process_metrics: read("apps:read"),
+  // requests, traffic, database and file storage by day
+  get_app_metrics: read("apps:read"),
+  // a request to SashiDo support in the person's name, after their yes
+  contact_support: write("support:write"),
   // environment variables
   list_env_vars: read("env:read"),
   set_env_var: write("env:write"),

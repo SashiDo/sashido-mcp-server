@@ -164,6 +164,7 @@ For example: `https://mcp.sashido.io/mcp?read_only=true&apps=AbC123`
 | `apps:write` | Create and rename apps, change engines, scale, high availability, Parse Server version |
 | `deploy` | Build, deploy and cancel; restart an app's processes in place |
 | `code:write` | Write server code and a website into an app's code draft and load it into the running app, without the app's GitHub repository. Server code can do anything with the app's data |
+| `support:write` | Send a request to SashiDo support in your name: a bug report with what was found. The assistant shows you the text first |
 | `env:read` / `env:write` | Environment variables |
 | `settings:read` / `settings:write` | App settings (login methods, multi-factor authentication, email, push, Live Queries, API options) and the custom domain. Secrets can be set, never read |
 | `logs:read` | Logs |
@@ -174,7 +175,7 @@ A client only sees the tools its token and options allow. The SashiDo API checks
 
 ## Tools
 
-102 tools in these groups (the names are what `features` takes):
+104 tools in these groups (the names are what `features` takes):
 
 | Group | Tools |
 |---|---|
@@ -187,7 +188,8 @@ A client only sees the tools its token and options allow. The SashiDo API checks
 | `infrastructure` | `get_app_infrastructure`, `wait_for_deployment`, `list_parse_server_versions`, `change_parse_server_version` |
 | `engines` | `list_engines`, `set_engine`, `scale_app`, `set_high_availability` |
 | `health` | `check_app_health` |
-| `metrics` | `get_process_metrics`: CPU, memory, event loop lag and restarts over time, what each engine uses against its limits, and what stands out with what to do about it |
+| `metrics` | `get_process_metrics`: CPU, memory, event loop lag and restarts over time, what each engine uses against its limits, and what stands out with what to do about it; `get_app_metrics`: requests, traffic, database and file storage by day, with the change over the period and the highest day |
+| `support` | `contact_support`: a request to SashiDo support in your name with what was found, sent only after you read it and say yes (scope `support:write`) |
 | `env` | `list_env_vars`, `set_env_var`, `delete_env_var` |
 | `settings` | `get_app_settings`, `update_app_settings`, `get_custom_domain`, `set_custom_domain`, `remove_custom_domain` |
 | `classes` | `list_classes`, `get_class`, `get_class_permissions`, `create_class`, `add_field`, `update_class_permissions`, `delete_field`, `delete_class` |
