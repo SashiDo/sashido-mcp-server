@@ -146,7 +146,7 @@ describe("asking the person", () => {
   });
 });
 
-describe("a request to save code for good", () => {
+describe("a request to commit and deploy code", () => {
   it("names the operation to follow once the person saved it", async () => {
     api.answers.set("GET /requests/req9", {
       data: request({
@@ -158,7 +158,7 @@ describe("a request to save code for good", () => {
       }),
     });
     const text = (await call("get_request", { requestId: "req9" })).content[0]!.text;
-    expect(text).toContain("Saving draft version 4");
+    expect(text).toContain("Commit & Deploy of draft version 4");
     expect(text).toContain("2 written, 0 removed");
     expect(text).toContain("approved");
     expect(text).toContain("op77");

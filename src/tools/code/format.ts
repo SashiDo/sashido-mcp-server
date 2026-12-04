@@ -112,8 +112,8 @@ export function describeOperation(op: CodeOperation): string[] {
  */
 export function describePublishWaits(waiting: { requestId: string; next: string; version: number }): string {
   return [
-    `⏳ Nothing was saved: in this app the person saves code for good themselves. Draft version ${waiting.version} now waits for them.`,
-    "Where they answer: SashiDo Dashboard › the app › Coding with AI, under what needs them. They look the changes over there and save them, or say no.",
+    `⏳ Nothing was committed: in this app the person does Commit & Deploy themselves. Draft version ${waiting.version} now waits for them.`,
+    "Where they answer: SashiDo Dashboard › the app › Coding with AI, under what needs them. They look the changes over there and press Commit & Deploy, or say no.",
     waiting.next,
     `Tell the person this in one plain sentence. Then get_request with ${waiting.requestId} shows their answer; once it is approved it names the operation, and wait_for_code with that operation says what the commit changed.`,
     `Request: ${waiting.requestId}`,
@@ -130,8 +130,8 @@ export function describeSettings(settings: DraftSettings): string {
     settings.publishNeedsMe === undefined
       ? ""
       : settings.publishNeedsMe
-        ? "Code is saved for good by the person: publish_code asks them in the Dashboard and saves nothing by itself (publishNeedsMe: on)."
-        : "The person let assistants save code for good by themselves (publishNeedsMe: off): publish_code saves at once, so ask them first, every time.",
+        ? "Commit & Deploy is the person's: publish_code asks them in the Dashboard and commits nothing by itself (publishNeedsMe: on)."
+        : "The person let assistants commit and deploy by themselves (publishNeedsMe: off): publish_code commits at once, so ask them first, every time.",
   ]
     .filter(Boolean)
     .join(" ");

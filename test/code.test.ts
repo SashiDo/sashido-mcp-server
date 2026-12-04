@@ -510,13 +510,13 @@ describe("loading the draft and restarting", () => {
     expect(text).toContain("wait_for_deployment");
   });
 
-  it("says so, and saves nothing, where the person saves code themselves", async () => {
+  it("says so, and commits nothing, where Commit & Deploy is the person's", async () => {
     const BOTH = token(24);
     api.answers.set("POST /apps/app1/code/publish", {
       data: { waiting: { requestId: "req9", version: 4, next: "Waits for the person: they look the changes over and save them in the SashiDo Dashboard." } },
     });
     const text = (await call("publish_code", { appObjectId: "app1", message: "Add the greeting" }, BOTH)).content[0]!.text;
-    expect(text).toContain("Nothing was saved");
+    expect(text).toContain("Nothing was committed");
     expect(text).toContain("Draft version 4 now waits for them");
     expect(text).toContain("SashiDo Dashboard › the app › Coding with AI");
     expect(text).toContain("get_request with req9");
@@ -524,14 +524,14 @@ describe("loading the draft and restarting", () => {
     expect(text).not.toContain("is in the app's repository");
   });
 
-  it("shows in the draft's status who saves code for good", async () => {
+  it("shows in the draft's status whose Commit & Deploy is", async () => {
     api.answers.set("GET /apps/app1/code/operations/latest", { data: operation({ state: "done", stage: "done" }) });
     api.answers.set("GET /apps/app1/code", { data: { ...DRAFT, settings: { restoreAtStart: true, containers: "one", publishNeedsMe: true } } });
     let text = (await call("get_code_status", { appObjectId: "app1" })).content[0]!.text;
-    expect(text).toContain("Code is saved for good by the person");
+    expect(text).toContain("Commit & Deploy is the person's");
     api.answers.set("GET /apps/app1/code", { data: { ...DRAFT, settings: { restoreAtStart: true, containers: "one", publishNeedsMe: false } } });
     text = (await call("get_code_status", { appObjectId: "app1" })).content[0]!.text;
-    expect(text).toContain("let assistants save code for good by themselves");
+    expect(text).toContain("let assistants commit and deploy by themselves");
     // an API without the setting: nothing is claimed
     api.answers.set("GET /apps/app1/code", { data: { ...DRAFT, settings: { restoreAtStart: true, containers: "one" } } });
     text = (await call("get_code_status", { appObjectId: "app1" })).content[0]!.text;

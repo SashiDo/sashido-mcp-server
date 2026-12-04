@@ -18,7 +18,7 @@ export function describeRequest(request: AssistantRequest): string {
     request.kind === "secret"
       ? `Secret ${request.name} for "${request.app.name}"`
       : request.kind === "publish"
-        ? `Saving draft version ${change.version} of "${request.app.name}" for good (${(change.files || []).length} written, ${(change.deletes || []).length} removed)`
+        ? `Commit & Deploy of draft version ${change.version} of "${request.app.name}" (${(change.files || []).length} written, ${(change.deletes || []).length} removed)`
         : request.kind === "rule"
           ? `A rule for the memory of "${request.app.name}"`
           : `Access to "${request.app.name}" (${request.app.objectId})`;
