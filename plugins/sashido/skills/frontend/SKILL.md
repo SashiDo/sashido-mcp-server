@@ -54,7 +54,11 @@ Parse.serverURL = API_URL; // from get_app: serverUrl, or publicServerUrl with a
 
 In this order:
 
-1. **The person said what they want** (a framework, or a project that already uses one): use it. Do not argue for another unless theirs cannot work here; then say why in one sentence and offer the nearest that can.
+1. **The person said what they want** (a framework, or a project that already uses one): give it to them. Never turn a framework down because it was not tried here. Not every framework was; there is a way to find out:
+   - say in one sentence that this one was not tried on SashiDo yet and that you will try it now;
+   - set it up, build it, load it and open it on the app, the way "The path" says;
+   - if it works, it works: go on, and remember in the app's memory that it does and how it was set up;
+   - if it does not, show what failed in plain words and recommend the nearest one from the table below that does the same job. Offer; the choice stays theirs.
 2. **They did not say:** ask once, in their terms, not in framework names: "Should people find this through Google, or is it something people sign in to use?" and "Does the content change by itself (posts, products, prices), or only when you change it?" Two questions are enough.
 3. **They do not know or do not care:** recommend one, by what they are making, and say why in a sentence they can repeat. Then build it; do not present a menu.
 
