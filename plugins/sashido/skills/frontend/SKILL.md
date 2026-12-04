@@ -50,9 +50,35 @@ Parse.serverURL = API_URL; // from get_app: serverUrl, or publicServerUrl with a
 - Accounts: `Parse.User.signUp`, `logIn`, `logOut`, `Parse.User.current()`. Data: `Parse.Object`, `Parse.Query`. Live updates: Live Queries, when the class has them on. What only the server may do: `Parse.Cloud.run("name", params)`.
 - When the site is served from the app itself, the API is on the same address under `/1/`: no cross-origin setup is needed.
 
-## By framework
+## Choosing what to build with
 
-**One frontend per app.** Pick one way of building the site (Next.js, or Astro, or a Vite app, or plain files) and stay with it. Several frameworks in one app share one build, one set of packages and one small container: every load builds all of them, the packages grow by hundreds of megabytes each, and a failure in one stops the others. If the person asks for a second site of another kind, say so and suggest a second app for it.
+In this order:
+
+1. **The person said what they want** (a framework, or a project that already uses one): use it. Do not argue for another unless theirs cannot work here; then say why in one sentence and offer the nearest that can.
+2. **They did not say:** ask once, in their terms, not in framework names: "Should people find this through Google, or is it something people sign in to use?" and "Does the content change by itself (posts, products, prices), or only when you change it?" Two questions are enough.
+3. **They do not know or do not care:** recommend one, by what they are making, and say why in a sentence they can repeat. Then build it; do not present a menu.
+
+| What they are making | Recommend | Why, in their words |
+|---|---|---|
+| A blog, a docs site, a landing or marketing page | Astro, built to static files | Search engines get complete pages, it is the fastest to load, and it costs the app nothing to serve |
+| The same, with content that people add in the app and that must show at once (posts written in an admin, comments) | Astro rendered on the server | Still complete pages for search engines, with the latest content at each visit |
+| A shop, listings, anything with many pages that must be found and that changes often | Next.js rendered on the server | Pages are complete for search engines and the interactive parts (cart, filters, account) are first-class |
+| An admin panel, a dashboard, an internal tool, anything behind a sign-in | A Vite app with React, static files | Nobody searches for it, so rendering on the server buys nothing; it is the simplest to build and to change |
+| One page, a prototype, a form | Plain HTML and a little JavaScript, or a Vite app if it will grow | Nothing to build and nothing to break |
+| A mobile app | No site: the app talks to the backend with the Parse SDK | See the `backend` skill |
+
+What to weigh, and to say when it matters:
+
+- **Found by search engines?** Then the page must arrive complete: static files or rendering on the server. A Vite app renders in the browser; search engines index it less reliably and a link preview shows nothing.
+- **Does the content change without a new build?** Static files show what was there when they were built. If posts or prices come from the app's data and must show at once, render on the server, or build to static and fetch the changing part in the browser.
+- **Rendering on the server shares the app's process and memory with the API.** Static files do not. For a site with real traffic prefer static wherever the page allows it, and say so.
+- **Next.js has a known limit on this platform** when the app's image is built (see "Rendering on the server"). When Astro would do the job equally well, prefer Astro.
+
+**One frontend per app.** Pick one of these and stay with it. Several frameworks in one app share one build, one set of packages and one small container: every load builds all of them, the packages grow by hundreds of megabytes each, and a failure in one stops the others. If the person asks for a second site of another kind (a marketing site beside an admin panel), suggest a second app for it, or one framework that does both.
+
+Remember the choice and the reason in the app's memory, so the next conversation does not ask again.
+
+## By framework
 
 | Built with | Build | Output to send | Mind |
 |---|---|---|---|
