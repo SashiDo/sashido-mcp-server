@@ -13,7 +13,8 @@ Needs a token that may write code. If `write_code_file` is not among your tools,
 
 - Every file under `public/` in the app's code is served at the app's address; `public/index.html` is the front page.
 - A request is answered by the first of these that has it: a file under `public/`, then the Parse API under `/1/`, then the app's own Express routes (`cloud/main.js`, see `advanced.md` in `server-code`).
-- The platform serves **built, static files**. It does not run a build and does not run a frontend's own server. You build on the person's machine and send the output.
+- Through the draft you put **built, static files** online: you build on the person's machine and send the output. A draft holds `cloud/`, `public/` and `package.json`, so a frontend's own source and configuration do not live in it.
+- A frontend that renders on the server (Next.js with server components, API routes) is a different path: its source lives in the app's GitHub repository and its server is mounted in the app's Express (see "Rendering on the server" below). Choose with the person before starting.
 - A change of files under `public/` alone restarts nothing: the site changes while the app keeps answering.
 - Limits of a draft: 10 MB a file, 2000 files, 100 MB in all (`get_code_status` shows them). Video and large images are not code: `upload_file`, and the page points to their address.
 
@@ -55,11 +56,21 @@ Parse.serverURL = API_URL; // from get_app: serverUrl, or publicServerUrl with a
 |---|---|---|---|
 | Vite (React, Vue, Svelte, Solid) | `npm run build` | `dist/` | Public values are `VITE_*`. With a client-side router, see "Inner pages" |
 | Astro | `npm run build` | `dist/` | The default static output. Its server output needs a server the platform does not run |
-| Next.js | `output: "export"` in `next.config`, then `npm run build` | `out/` | Only the static export. Server components that fetch at request time, API routes and middleware do not exist in an export: move that logic to cloud functions and say so before starting |
+| Next.js | `output: "export"` in `next.config`, then `npm run build` | `out/` | The static export is what the draft can hold. Server components that fetch at request time, API routes and middleware do not exist in an export: move that logic to cloud functions, or take the path in "Rendering on the server" |
 | Create React App, or another bundler | its build script | `build/` | Set the public path to `/` |
 | One HTML page, no build | none | the file, as `public/index.html` | The SDK from its own package, not a random CDN copy, when the page will hold real users |
 
 Not verified on the platform by this skill's authors and worth a first try on a test app before promising it: a Next.js export with dynamic routes, and very large builds near the draft's limits.
+
+## Rendering on the server
+
+Next.js can render on the server inside the app, through the app's repository rather than the draft. SashiDo's own boilerplate shows the shape (`github.com/SashiDo/sashido-nextjs-boilerplate`, from 2020, last changed in 2021, on Next.js 11):
+
+- the Next.js source (`src/pages`, `next.config.js`) sits in the repository beside `cloud/`;
+- `cloud/main.js` exports an Express app that hands every request outside `/1` to Next.js's own request handler, started with the repository's folder in the container as its directory;
+- the build runs when the app's image is built: a `postinstall` script in `package.json` runs `next build`.
+
+Treat it as a pattern, not a recipe: it is old, and it has not been tried on the current Parse Server versions or with a current Next.js, which asks for a newer Node than it did then. Before promising it, try it on a test app: check the Node version the app runs (`get_app_infrastructure`), build, deploy, and read the logs. It needs the person's GitHub repository; say so first.
 
 ## Inner pages
 
