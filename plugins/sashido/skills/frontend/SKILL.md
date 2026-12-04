@@ -14,7 +14,7 @@ Needs a token that may write code. If `write_code_file` is not among your tools,
 - Every file under `public/` in the app's code is served at the app's address; `public/index.html` is the front page.
 - A request is answered by the first of these that has it: a file under `public/`, then the Parse API under `/1/`, then the app's own Express routes (`cloud/main.js`, see `advanced.md` in `server-code`).
 - Through the draft you put **built, static files** online: you build on the person's machine and send the output. A draft holds `cloud/`, `public/` and `package.json`, so a frontend's own source and configuration do not live in it.
-- A frontend that renders on the server (Next.js with server components, API routes) is a different path: its source lives in the app's GitHub repository and its server is mounted in the app's Express (see "Rendering on the server" below). Choose with the person before starting.
+- A frontend that renders on the server (Next.js, Astro with a server adapter) is a different path: its sources go into the draft under `cloud/`, the app's build step builds them, and its server is mounted in the app's Express (see "Rendering on the server" below). Choose with the person before starting: static files are simpler and faster wherever the page does not need the server.
 - A change of files under `public/` alone restarts nothing: the site changes while the app keeps answering.
 - Limits of a draft: 10 MB a file, 2000 files, 100 MB in all (`get_code_status` shows them). Video and large images are not code: `upload_file`, and the page points to their address.
 
@@ -55,22 +55,77 @@ Parse.serverURL = API_URL; // from get_app: serverUrl, or publicServerUrl with a
 | Built with | Build | Output to send | Mind |
 |---|---|---|---|
 | Vite (React, Vue, Svelte, Solid) | `npm run build` | `dist/` | Public values are `VITE_*`. With a client-side router, see "Inner pages" |
-| Astro | `npm run build` | `dist/` | The default static output. Its server output needs a server the platform does not run |
+| Astro | `npm run build` | `dist/` | The default static output; set `base` when it goes under a folder. For its server output see "Rendering on the server" |
 | Next.js | `output: "export"` in `next.config`, then `npm run build` | `out/` | The static export is what the draft can hold. Server components that fetch at request time, API routes and middleware do not exist in an export: move that logic to cloud functions, or take the path in "Rendering on the server" |
 | Create React App, or another bundler | its build script | `build/` | Set the public path to `/` |
 | One HTML page, no build | none | the file, as `public/index.html` | The SDK from its own package, not a random CDN copy, when the page will hold real users |
 
-Not verified on the platform by this skill's authors and worth a first try on a test app before promising it: a Next.js export with dynamic routes, and very large builds near the draft's limits.
+Tried on the platform: a Vite site (React, a router, a call to a cloud function from the page) and an Astro static site, each built on the person's machine and sent to a folder under `public/`. Not tried, so try on the app before promising: a Next.js static export with dynamic routes, and very large builds near the draft's limits.
+
+A site under a folder (`public/shop/`) needs the framework's base path set to it (`base: '/shop/'` in Vite, `base: '/shop'` in Astro).
 
 ## Rendering on the server
 
-Next.js can render on the server inside the app, through the app's repository rather than the draft. SashiDo's own boilerplate shows the shape (`github.com/SashiDo/sashido-nextjs-boilerplate`, from 2020, last changed in 2021, on Next.js 11):
+A frontend that renders on the server (Next.js, Astro with a server adapter) runs **inside the app**, mounted in the app's own Express, and is built by the app's build step. Read `build.md` in `server-code` first: the `sashido-build` script, where files may live, and how to tell that the app's image has the build step. Without the build step this path does not work.
 
-- the Next.js source (`src/pages`, `next.config.js`) sits in the repository beside `cloud/`;
-- `cloud/main.js` exports an Express app that hands every request outside `/1` to Next.js's own request handler, started with the repository's folder in the container as its directory;
-- the build runs when the app's image is built: a `postinstall` script in `package.json` runs `next build`.
+What it gives: pages rendered at each request, API routes, server components, one address for the site and the API, and the app's own data without a network hop: the global `Parse` is there on the server side, so a page can call `Parse.Cloud.run(...)` or query while it renders.
 
-Treat it as a pattern, not a recipe: it is old, and it has not been tried on the current Parse Server versions or with a current Next.js, which asks for a newer Node than it did then. Before promising it, try it on a test app: check the Node version the app runs (`get_app_infrastructure`), build, deploy, and read the logs. It needs the person's GitHub repository; say so first.
+What it costs: the site shares the app's process and memory with the API. Heavy rendering slows the API, and a build inside a running container is slow (a small Next.js site took about four minutes on the smallest engine; the same build takes about a minute and a half when the image is built). For a site with real traffic say so, and prefer static files where the page does not need the server.
+
+The sources live under `cloud/`, because a draft holds nothing else. Nothing under `cloud/` is served as a file.
+
+**Next.js** (tried with 14.2 on Node 18: a page with `getServerSideProps`, an API route, a server component):
+
+```json
+{
+  "scripts": { "sashido-build": "NEXT_TELEMETRY_DISABLED=1 next build cloud/web" },
+  "dependencies": { "next": "14.2.15", "react": "18.3.1", "react-dom": "18.3.1" }
+}
+```
+
+```js
+// cloud/main.js: the site's sources are in cloud/web (pages/ or app/, next.config.js)
+const path = require("path");
+const express = require("express");
+const next = require("next");
+
+const web = next({ dev: false, dir: path.join(__dirname, "web") });
+const handle = web.getRequestHandler();
+const ready = web.prepare();
+ready.catch((e) => console.error("Next.js did not start:", e && e.message));
+
+const app = express();
+app.all("*", (req, res) => ready.then(() => handle(req, res)).catch(() => res.status(503).send("The site is starting.")));
+module.exports.app = app;
+```
+
+**Astro** (tried with 5.18 and `@astrojs/node` 9 in `middleware` mode: a page rendered at each request, an endpoint):
+
+```js
+// cloud/astro/astro.config.mjs
+import { defineConfig } from "astro/config";
+import node from "@astrojs/node";
+export default defineConfig({ output: "server", adapter: node({ mode: "middleware" }) });
+```
+
+```js
+// cloud/main.js: built by "astro build --root cloud/astro" in sashido-build
+const astro = import(path.join(__dirname, "astro/dist/server/entry.mjs"));
+app.use(express.static(path.join(__dirname, "astro/dist/client")));
+app.use((req, res, next) => astro.then((server) => server.handler(req, res, next)).catch(next));
+```
+
+In an Astro page the SDK is `globalThis.Parse`.
+
+Mind:
+
+- `next`, `react`, `astro` and the adapter are `dependencies`, not `devDependencies`: the site needs them while it runs.
+- The Node version is the app's image's (`get_app_infrastructure`). Check that the framework's version supports it before you pick one; the newest major often asks for a newer Node.
+- Your routes come after the files under `public/` and after the API under `/1/`. Put routes for webhooks and the like before the site's catch-all.
+- A request is cut after 30 seconds. A page that renders longer than that needs another design.
+- Remember in the app's memory: the framework and its version, where its sources are, and what the build runs.
+
+Not tried, so try on the app before promising: Next.js 15 and later, image optimisation, middleware, incremental regeneration; SvelteKit, Nuxt, Remix (each has a Node adapter that mounts the same way, by its docs).
 
 ## Inner pages
 

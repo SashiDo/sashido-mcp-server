@@ -51,6 +51,7 @@ Each is a file beside this one. Read it before writing that kind of code; don't 
 | The app's own routes, a webhook, a page rendered on the server, a direct line to the database or another service | `advanced.md` |
 | Queries, how the data is shaped, an index, a change of existing data | `data.md` |
 | Any code at all: logging, structure, tests, packages | `writing.md` |
+| TypeScript, a linter that must pass, anything compiled before it runs | `build.md` |
 
 The short of `writing.md`, because it holds for every line: log with `console.info`, `console.warn` and `console.error` (`console.log` does not reach the app's logs), fail with a clear error, keep files small, and write a test with the code.
 
