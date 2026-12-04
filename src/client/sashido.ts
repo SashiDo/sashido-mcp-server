@@ -237,13 +237,26 @@ export interface AskableApp {
 }
 
 /** Something asked of the person, and how it stands */
+/**
+ * The answer to a publish in an app whose owner saves code themselves:
+ * nothing was published, a request waits for them in the Dashboard
+ */
+export interface PublishWaits {
+  waiting: { requestId: string; next: string; version: number };
+}
+
 export interface AssistantRequest {
   id: string;
-  kind: 'app_access' | 'secret';
+  kind: 'app_access' | 'secret' | 'rule' | 'publish';
   state: 'waiting' | 'approved' | 'denied' | 'expired';
   app: { objectId: string; name: string };
   name?: string;
   why?: string;
+  /**
+   * publish: the draft's version, the paths it writes and removes, and the
+   * operation that follows the commit once the person saved it
+   */
+  change?: { version?: number; files?: string[]; deletes?: string[]; operationId?: string };
   expiresAt: string;
   /** What to say or do now, in the API's words */
   next: string;
@@ -677,8 +690,8 @@ export class SashidoClient {
   }
 
   /** Starts putting the draft into the app's repository as one commit */
-  async publishCodeDraft(appObjectId: string, message?: string, untested?: boolean): Promise<CodeOperation> {
-    const response = await this.client.post<{ data: CodeOperation }>(
+  async publishCodeDraft(appObjectId: string, message?: string, untested?: boolean): Promise<CodeOperation | PublishWaits> {
+    const response = await this.client.post<{ data: CodeOperation | PublishWaits }>(
       `/apps/${encodeURIComponent(appObjectId)}/code/publish`,
       { ...(message ? { message } : {}), ...(untested ? { untested: true } : {}) },
     );

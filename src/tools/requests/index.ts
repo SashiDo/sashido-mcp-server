@@ -13,11 +13,19 @@ const WHERE = "SashiDo Dashboard › the app › Coding with AI";
 
 /** One request, as the assistant should read it */
 export function describeRequest(request: AssistantRequest): string {
+  const change = request.change || {};
   const what =
     request.kind === "secret"
       ? `Secret ${request.name} for "${request.app.name}"`
-      : `Access to "${request.app.name}" (${request.app.objectId})`;
+      : request.kind === "publish"
+        ? `Saving draft version ${change.version} of "${request.app.name}" for good (${(change.files || []).length} written, ${(change.deletes || []).length} removed)`
+        : request.kind === "rule"
+          ? `A rule for the memory of "${request.app.name}"`
+          : `Access to "${request.app.name}" (${request.app.objectId})`;
   const lines = [`${what}: ${request.state}.`, request.next, `Request: ${request.id}`];
+  if (request.kind === "publish" && request.state === "approved" && change.operationId) {
+    lines.splice(2, 0, `The operation that follows the commit: ${change.operationId}. wait_for_code with it says what the commit changed; wait_for_deployment says when the app serves it.`);
+  }
   if (request.state === "waiting") {
     lines.splice(2, 0, `Where the person answers: ${WHERE}. It waits until ${request.expiresAt}.`);
   }

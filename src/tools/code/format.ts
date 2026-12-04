@@ -106,6 +106,20 @@ export function describeOperation(op: CodeOperation): string[] {
   return lines;
 }
 
+/**
+ * A publish that saved nothing because the app's owner saves code
+ * themselves: where the request waits and what to do meanwhile
+ */
+export function describePublishWaits(waiting: { requestId: string; next: string; version: number }): string {
+  return [
+    `⏳ Nothing was saved: in this app the person saves code for good themselves. Draft version ${waiting.version} now waits for them.`,
+    "Where they answer: SashiDo Dashboard › the app › Coding with AI, under what needs them. They look the changes over there and save them, or say no.",
+    waiting.next,
+    `Tell the person this in one plain sentence. Then get_request with ${waiting.requestId} shows their answer; once it is approved it names the operation, and wait_for_code with that operation says what the commit changed.`,
+    `Request: ${waiting.requestId}`,
+  ].join("\n");
+}
+
 /** What the app's owner turned on or off, in a line */
 export function describeSettings(settings: DraftSettings): string {
   return [
@@ -113,7 +127,14 @@ export function describeSettings(settings: DraftSettings): string {
       ? "A new container of the app takes the draft that last loaded and ran (restoreAtStart: on)."
       : "A new container of the app starts with the code of the repository, not the draft (restoreAtStart: off).",
     settings.containers === "all" ? "The draft is loaded into every container of the app." : "The draft is loaded into an app that runs one container.",
-  ].join(" ");
+    settings.publishNeedsMe === undefined
+      ? ""
+      : settings.publishNeedsMe
+        ? "Code is saved for good by the person: publish_code asks them in the Dashboard and saves nothing by itself (publishNeedsMe: on)."
+        : "The person let assistants save code for good by themselves (publishNeedsMe: off): publish_code saves at once, so ask them first, every time.",
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 /** Which version the app's container holds, when it could be asked */

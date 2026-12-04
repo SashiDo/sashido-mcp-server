@@ -146,6 +146,26 @@ describe("asking the person", () => {
   });
 });
 
+describe("a request to save code for good", () => {
+  it("names the operation to follow once the person saved it", async () => {
+    api.answers.set("GET /requests/req9", {
+      data: request({
+        id: "req9",
+        kind: "publish",
+        state: "approved",
+        change: { version: 4, files: ["cloud/main.js", "public/index.html"], deletes: [], operationId: "op77" },
+        next: "The person saved it: the commit is on its way.",
+      }),
+    });
+    const text = (await call("get_request", { requestId: "req9" })).content[0]!.text;
+    expect(text).toContain("Saving draft version 4");
+    expect(text).toContain("2 written, 0 removed");
+    expect(text).toContain("approved");
+    expect(text).toContain("op77");
+    expect(text).toContain("wait_for_code");
+  });
+});
+
 describe("the words of a request", () => {
   it("say where the person answers only while it waits", () => {
     expect(describeRequest(request({}) as never)).toContain("Where the person answers");

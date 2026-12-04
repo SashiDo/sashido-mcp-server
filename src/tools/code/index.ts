@@ -6,7 +6,7 @@ import { ToolContext, ToolServer } from "../../context.js";
 import { findFile, withPackage } from "./files.js";
 import { findSecrets, refusal } from "./secrets.js";
 import { registerCodeFromPath } from "./fromPath.js";
-import { describeDraft, describeOperation, describeSettings, size } from "./format.js";
+import { describeDraft, describeOperation, describePublishWaits, describeSettings, size } from "./format.js";
 
 // how often a running operation is looked at (tests make it short)
 const POLL_MS = Number(process.env.SASHIDO_POLL_MS) || 4000;
@@ -208,7 +208,7 @@ export function registerCodeTools(server: ToolServer, ctx: ToolContext): void {
 
   server.tool(
     "publish_code",
-    "Keep the code draft for good: put it into the app's repository as one commit in the person's name. Only a version that was loaded with apply_code and ran is published: one that did not load, or whose tests (test_code) did not pass, is refused; one that was never loaded needs untested. The app then builds and deploys from the repository by itself, which restarts it, and the draft is emptied. Use it when the person says the draft is ready; until then apply_code is enough to try it. If the repository changed meanwhile nothing is pushed and it says so. Waits for the commit and says what it changed; follow with wait_for_deployment. Only after the person said to publish.",
+    "Keep the code draft for good: put it into the app's repository as one commit in the person's name. Only a version that was loaded with apply_code and ran is published: one that did not load, or whose tests (test_code) did not pass, is refused; one that was never loaded needs untested. The app then builds and deploys from the repository by itself, which restarts it, and the draft is emptied. Use it when the person says the draft is ready; until then apply_code is enough to try it. If the repository changed meanwhile nothing is pushed and it says so. Waits for the commit and says what it changed; follow with wait_for_deployment. Only after the person said to publish. In an app whose owner saves code themselves, which is so unless they turned it off, this saves nothing: it leaves a request that the person answers in the Dashboard (the app, Coding with AI) by looking the changes over and saving them, and says so; get_request then shows their answer and the operation to follow.",
     {
       appObjectId,
       message: z.string().max(1000).optional().describe("What changed, in a sentence, for the commit (default: \"Publish the code draft\")"),
@@ -220,8 +220,11 @@ export function registerCodeTools(server: ToolServer, ctx: ToolContext): void {
     },
     async (args) => {
       const client = ctx.sashido();
-      const op = await client.publishCodeDraft(args.appObjectId, args.message, args.untested);
-      return text(report(await follow(client, args.appObjectId, op, args.timeoutSeconds)));
+      const answer = await client.publishCodeDraft(args.appObjectId, args.message, args.untested);
+      if ("waiting" in answer) {
+        return text(describePublishWaits(answer.waiting));
+      }
+      return text(report(await follow(client, args.appObjectId, answer, args.timeoutSeconds)));
     },
   );
 

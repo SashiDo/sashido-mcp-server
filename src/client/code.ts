@@ -56,6 +56,11 @@ export interface DraftSettings {
   restoreAtStart: boolean;
   /** one: an app with one container only; all: every container of the app */
   containers: "one" | "all";
+  /**
+   * An assistant that asks to save the draft for good does not save it: the
+   * person does, in the Dashboard. Missing on an API that has no such setting
+   */
+  publishNeedsMe?: boolean;
 }
 
 export interface DraftFile {
