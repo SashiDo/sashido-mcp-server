@@ -407,6 +407,25 @@ describe("loading the draft and restarting", () => {
     expect(text).toContain("Nothing was restarted");
   });
 
+  it("shows what the app's own build step printed when it fails, and says when it ran", async () => {
+    api.answers.set("POST /apps/app1/code/apply", { data: operation({ stage: "requested" }) });
+    endsAfter(0, {
+      state: "failed",
+      stage: "failed",
+      error: "The draft was not loaded: the build failed",
+      build: { exitCode: 2, seconds: 6, output: "cloud/ts/hello.ts(12,7): error TS2322: Type 'string' is not assignable to type 'number'." },
+      hint: "Nothing was restarted. Fix the cause and apply again.",
+    });
+    const failed = (await call("apply_code", { appObjectId: "app1" })).content[0]!.text;
+    expect(failed).toContain("The app's build step (sashido-build) ended with code 2");
+    expect(failed).toContain("error TS2322");
+
+    api.answers.set("POST /apps/app1/code/apply", { data: operation({ stage: "requested" }) });
+    endsAfter(0, { state: "done", stage: "done", seconds: 40, build: { exitCode: 0, seconds: 9, output: "" } });
+    const done = (await call("apply_code", { appObjectId: "app1" })).content[0]!.text;
+    expect(done).toContain("The app's build step (sashido-build) ran (9 s)");
+  });
+
   it("returns before the client gives up and tells how to go on waiting", async () => {
     process.env["SASHIDO_POLL_MS"] = "20";
     api.answers.set("POST /apps/app1/code/apply", { data: operation({ stage: "requested" }) });

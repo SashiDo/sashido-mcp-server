@@ -85,6 +85,9 @@ export function describeOperation(op: CodeOperation): string[] {
     if (op.npm) {
       lines.push(`npm install ran (${op.npm.seconds} s) because package.json changed.`);
     }
+    if (op.build) {
+      lines.push(`The app's build step (sashido-build) ran (${op.build.seconds} s).`);
+    }
     return lines;
   }
   const lines = [`❌ ${op.kind === "apply" ? `Draft version ${op.version} was not loaded` : "The restart failed"}${took}: ${op.error || "unknown error"}`];
@@ -93,6 +96,9 @@ export function describeOperation(op: CodeOperation): string[] {
   }
   if (op.npm && op.npm.exitCode !== 0) {
     lines.push(`npm install ended with code ${op.npm.exitCode}. Its last lines:`, ...npmTail(op.npm.output));
+  }
+  if (op.build && op.build.exitCode !== 0) {
+    lines.push(`The app's build step (sashido-build) ended with code ${op.build.exitCode}. Its last lines:`, ...npmTail(op.build.output, 30));
   }
   if (op.hint) {
     lines.push(op.hint);

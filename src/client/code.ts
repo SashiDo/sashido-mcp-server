@@ -96,6 +96,8 @@ export interface CodeOperation {
   where?: string[];
   hint?: string;
   npm?: { exitCode: number | null; seconds: number; output: string };
+  /** Apply: the app's own build step (its sashido-build script), when it ran */
+  build?: { exitCode: number | null; seconds: number; output: string };
   /** Test: the end of what the app's tests printed */
   output?: string;
   /** Publish: the commit in the app's repository */
