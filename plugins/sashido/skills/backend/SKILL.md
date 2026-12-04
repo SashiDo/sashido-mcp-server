@@ -13,7 +13,7 @@ SashiDo is a managed backend for web and mobile apps: a database, accounts and s
 |---|---|
 | A backend for an app that has none: "my app needs accounts and a place to keep notes", "add a backend to this project" | `new-backend` |
 | Code that runs on the server, or a website to host: "add a function", "make it send an email", "put my site online", "turn this prototype into a real app" | `server-code` |
-| A web frontend online and connected to the data: "host my React app", "put this Vite or Next.js site online", "make this artifact or Lovable prototype real" | `frontend` |
+| A web frontend online and connected to the data: "host my React app", "put this Vite or Next.js site online", "make this artifact, Lovable or Replit prototype real" | `frontend` |
 | To know whether the app is safe to launch, or to deploy it: "is this ready?", "check it before I ship", "deploy it" | `ready-to-ship` |
 | To find why something fails or is slow: "it's slow", "it crashed last night", "users get an error when they save" | `diagnose` |
 | A newer Parse Server version: "move me to the newest version", "is my server out of date?" | `upgrade-parse-server` |

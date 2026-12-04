@@ -172,7 +172,7 @@ A router that works in the browser (React Router, Vue Router) needs the server t
 
 ## A prototype made in an AI tool
 
-An artifact, or an app from Lovable, v0 or Bolt, usually works on the person's screen and keeps nothing: its data is in memory, in the browser's storage, or in the tool's own backend.
+An artifact, or an app from Lovable, Replit, v0 or Bolt, usually works on the person's screen and keeps nothing: its data is in memory, in the browser's storage, or in the tool's own backend.
 
 1. Ask first whether to make a new app or use one of theirs (`backend`). Never pick.
 2. Read the whole prototype before changing it. List what it keeps (each kind of thing is a class), who should see and change each (permissions), and what it does that needs a server (payments, email, anything with a key).
