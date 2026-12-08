@@ -22,6 +22,8 @@ Part of the `server-code` skill. Details for the app's version: <https://www.sas
 - A pointer for "belongs to one"; a relation or a joining class for "many to many"; an array only when it stays short.
 - Copy a small field (an author's name on a post) when every list would otherwise include another class; keep it right in `afterSave`.
 - Fields people may not read: hide them with the app's protected fields (`update_app_settings`, `protectedFields`), not by trusting the client to leave them out.
+- A new kind of record is a new class, and a class is made with `create_class` before any code saves into it: closed to clients (`serverOnly`) when only the server uses it. A class that came into being because code saved into it is open to anyone who has the app's public keys (rule 8 in `SKILL.md`).
+- What the server keeps for itself does not go into a class that clients read. A code, a token or a note for support on a record the client may fetch is readable by that client: keep it in a `serverOnly` class that points to the record, or hide the field with protected fields.
 
 ## Indexes
 

@@ -52,6 +52,23 @@ const orders = await new Parse.Query("Order").find({ sessionToken: request.user.
 
 `{ useMasterKey: true }` skips every permission. Use it only where the code must see or change what the caller may not, after the validator or your own check has settled who the caller is, with a comment saying why.
 
+**What the master key saves, nobody owns.** A record saved with the master key gets no access list by itself: unless its class is closed, anyone with the app's public keys can read it. Decide for each record the code creates:
+
+```js
+// the person's own record: only they read it, only the server changes it
+const acl = new Parse.ACL();
+acl.setReadAccess(request.user, true);
+receipt.setACL(acl);
+await receipt.save(null, { useMasterKey: true }); // the server writes receipts; clients may not
+
+// the server's own record (a log, a code, a counter): its class is serverOnly, made with create_class
+await new Parse.Object("PaymentEvent").save({ order, kind }, { useMasterKey: true });
+```
+
+Never rely on "the app has no screen that shows it": the API answers anyone who asks it for a class, screen or not.
+
+**Answer with fields, not with records.** Return `{ id: order.id, total: order.get("total") }`, not `order`, when the record holds anything the caller should not see; never return a user object from a function other people can call.
+
 ## Errors the client can use
 
 ```js

@@ -13,12 +13,13 @@ This works with a read-only token. Fixing needs a token that may change the app.
 
 Run these; none of them changes anything.
 
-1. `get_app_advice`: who may read and write the data, sign-in and session settings, server code that stopped working on this version, health, errors in the last day, failed jobs.
-2. `get_error_logs`, if the advice reported errors: what they are and how often. If an error came from your own work in this session (a call of yours that failed), say that, not "someone".
-3. `get_process_metrics`: whether the app is close to its memory or CPU limit, or keeps restarting. A short CPU peak right at a deployment is the app starting up: not a finding.
-4. In the project, look for secrets that would ship to users: a master key, a private key of another service, a database address, in the client code or in files that are bundled or committed. The app ID, the client key and the API URL are fine in a client. The master key never is.
-5. If you are about to push server code: read what changed since the last deployment and check it against the version the app runs (`get_app_infrastructure`).
-6. If the app has a code draft (`get_code_status`): read its files for a secret written into code or a page, a function that trusts who the client says it is, and anything under `public/` that should not be seen by everyone. If the app has tests, they must have passed with this version (`test_code`).
+1. `get_app_advice`: classes anyone can write or add fields to, whether anyone can list the users, sign-in and session settings, server code that stopped working on this version, health, errors in the last day, failed jobs. It does not report a class that anyone can read: step 2 does.
+2. Every class, one by one: `list_classes`, then `get_class_permissions` for each, also the ones nobody in this conversation made. For each, say who can read it without signing in and whether that is meant. The usual hole is a class nobody decided on: server code saved into it, so it exists, open, holding what the server keeps for itself (logs, codes and tokens, payments, messages to support). If the app has server code, read where it saves (`read_cloud_code`, or the draft) and match every class it writes against this list.
+3. `get_error_logs`, if the advice reported errors: what they are and how often. If an error came from your own work in this session (a call of yours that failed), say that, not "someone".
+4. `get_process_metrics`: whether the app is close to its memory or CPU limit, or keeps restarting. A short CPU peak right at a deployment is the app starting up: not a finding.
+5. In the project, look for secrets that would ship to users: a master key, a private key of another service, a database address, in the client code or in files that are bundled or committed. The app ID, the client key and the API URL are fine in a client. The master key never is.
+6. If you are about to push server code: read what changed since the last deployment and check it against the version the app runs (`get_app_infrastructure`).
+7. If the app has a code draft (`get_code_status`): read its files for a secret written into code or a page, a function that trusts who the client says it is, a function that returns a whole user or record with fields meant for the server, a save into a class that was never created with `create_class`, and anything under `public/` that should not be seen by everyone. If the app has tests, they must have passed with this version (`test_code`).
 
 If a check could not run (the token lacks the permission, a tool failed), keep it in the answer as "not checked", with the reason.
 
@@ -26,6 +27,7 @@ If a check could not run (the token lacks the permission, a tool failed), keep i
 
 **Must fix first.** The harm is real and comes right after launch:
 - anyone, without signing in, can change or delete data, or create new kinds of data;
+- anyone, without signing in, can read what was never meant for a client: codes and tokens, payments, logs, what people wrote to support, anything the server keeps for itself. That nothing in the app shows it changes nothing: the API answers whoever asks;
 - a master key or another real secret in what ships to users, or written into server code instead of read from an environment variable;
 - server code that lets a signed-in user act as someone else, or change what belongs to others;
 - tests of the app that do not pass;
@@ -33,7 +35,7 @@ If a check could not run (the token lacks the permission, a tool failed), keep i
 - the app does not answer its health check.
 
 **Should fix.** Worth doing, may be on purpose:
-- data anyone can read without signing in (fine for a public catalog, not for people's notes: ask if unsure);
+- data anyone can read without signing in that may be meant so (fine for a public catalog, not for people's notes: ask if unsure);
 - email verification off, weak password rules;
 - errors in the last day; failed jobs;
 - memory or CPU near the limit; an older Parse Server version.
@@ -55,11 +57,12 @@ Lead with the verdict. Say each finding by what it means for the app, not by its
 Offer to fix the "must fix" items, one at a time. For each, say what the change does to the app before making it.
 
 - Closing access with `update_class_permissions`: first `get_class_permissions`, and look at how the client uses that data. If the app has users and the client reads or writes it without signing in, the change breaks the app for them: say so and let the person choose.
+- A class only the server uses: close it to every client with `update_class_permissions` (nobody but the master key for every operation, adding fields included). First read every place the server code reads or writes it: each must pass `{ useMasterKey: true }`, or it stops working the moment the class is closed. Then read the permissions back, and say what was readable until now: if it held secrets (codes, tokens, keys), those were exposed and must be replaced.
 - A secret in the client: remove it from the code, and tell the person it must also be replaced where it was issued, because it was already exposed. You can't do that part.
 - Server code: fix it with the `server-code` skill (a draft, tried in the app, kept when the person says so), or in the repository if the person works there.
 - A secret in server code: replace it with `process.env.NAME`, tell the person to set that variable in the Dashboard under Runtime › Environment Variables, and that the exposed one must be replaced where it was issued.
 
-After fixing, run step 1 again and report the new state.
+After fixing, run steps 1 and 2 again and report the new state.
 
 ## When this runs before a deploy
 
