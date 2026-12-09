@@ -72,7 +72,7 @@ Large classes and live counters are not counted when the dashboard is looked at.
 
 | | |
 |---|---|
-| Class | DashboardStat |
+| Class | SashiDoDashboardStat |
 | key (String) | which number this is |
 | value (Number) | the number |
 | t (Date) | for bars and a line: the start of the day or hour the value is of |
@@ -100,14 +100,16 @@ A new counter starts at zero while the class already holds history. Fill it once
 Two rules follow from that:
 
 - **A key has one shape and one kind of writer.** It is either added to (a counter, by triggers) or set (a number a job works out). A number that is set has exactly one row, made and overwritten by its one job; adding up would double it if there were two.
+- **Keep the class small.** A dashboard reads at most the last 30 days and at most 1,000 rows of a key. So: one row per key and hour (or day), never one row per event; and a daily job that deletes rows whose time is more than 35 days back. A class that only grows gets slower to read every week.
+- **The name is fixed.** The class is SashiDoDashboardStat in every app, so that it never meets a class of the app's own. Do not use another name and do not keep anything else in it.
 - **To take something back, add a negative amount** (an order refunded: add -1). Never delete a row to correct a counter.
 
 ```js
-// One number, kept fresh by a trigger. DashboardStat is server-only.
+// One number, kept fresh by a trigger. SashiDoDashboardStat is server-only.
 async function addTo(key, amount, extra = {}) {
-  const query = new Parse.Query('DashboardStat').equalTo('key', key);
+  const query = new Parse.Query('SashiDoDashboardStat').equalTo('key', key);
   Object.keys(extra).forEach((field) => query.equalTo(field, extra[field]));
-  const row = (await query.first({ useMasterKey: true })) || new Parse.Object('DashboardStat', { key, value: 0, ...extra });
+  const row = (await query.first({ useMasterKey: true })) || new Parse.Object('SashiDoDashboardStat', { key, value: 0, ...extra });
   row.increment('value', amount);
   await row.save(null, { useMasterKey: true });
 }
@@ -174,7 +176,7 @@ A dashboard may hang on a wall. Sessions, devices and the fields that identify a
 3. Check the numbers are the ones meant: `query_objects` on a small class, or the person's own sense of "we had about 40 orders today".
 4. Hand it over. Tell the person the draft waits for them under Metrics > Dashboards: they look at it and press Keep, which makes it the next version, or Discard, which leaves the dashboard as it was. You cannot keep or discard for them, and do not say "done" before they kept it. If they want something different, save again: the new draft replaces the old one.
 5. After it is kept, a TV is linked there by them: "Show on a TV", then the code the TV shows at the dashboard's address with /screen at the end. You cannot link a screen for them.
-6. Write into the app's memory (remember) which keys of DashboardStat are kept, and by which trigger or job. The next conversation needs it.
+6. Write into the app's memory (remember) which keys of SashiDoDashboardStat are kept, and by which trigger or job. The next conversation needs it.
 
 ## 9. Changing a dashboard later
 

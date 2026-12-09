@@ -35,7 +35,7 @@ const VALUES = {
   widgets: [
     { id: "w1", unit: "count", value: 312, previous: 286 },
     { id: "w2", unit: "bytes", points: [{ t: 1, v: 300 }, { t: 2, v: 466 }], limit: 512 },
-    { id: "w3", error: "Nothing is kept under the key orders.by-status yet. The app writes it: a save trigger or a job that keeps DashboardStat up to date." },
+    { id: "w3", error: "Nothing is kept under the key orders.by-status yet. The app writes it: a save trigger or a job that keeps SashiDoDashboardStat up to date." },
   ],
 };
 const LIST = {
@@ -96,7 +96,7 @@ describe("the dashboards of an app", () => {
     NAMES.forEach((name) => expect(without).not.toContain(name));
 
     const save = offered.find((t) => t.name === "save_dashboard")!.description;
-    ["platform", "data", "prepared", "function", "ratio", "DashboardStat", "50,000", "_Session", "email", "gauge", "area", "pie", "donut", "max", "combo", "series", "stack", "status", "tiles", "states", "unit", "labelField"].forEach((word) =>
+    ["platform", "data", "prepared", "function", "ratio", "SashiDoDashboardStat", "50,000", "_Session", "email", "gauge", "area", "pie", "donut", "max", "combo", "series", "stack", "status", "tiles", "states", "unit", "labelField"].forEach((word) =>
       expect(save).toContain(word),
     );
     expect(save).toContain("you cannot do it for them");
