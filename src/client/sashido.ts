@@ -954,6 +954,12 @@ export class SashidoClient {
     return response.data.data;
   }
 
+  // The order the dashboards are listed in - POST /apps/{id}/dashboards/order
+  async arrangeDashboards(appObjectId: string, ids: string[]): Promise<DashboardList> {
+    const response = await this.client.post<{ data: DashboardList }>(`/apps/${encodeURIComponent(appObjectId)}/dashboards/order`, { ids });
+    return response.data.data;
+  }
+
   // Deletes a dashboard - DELETE /apps/{id}/dashboards/{dashboardId}
   async deleteDashboard(appObjectId: string, dashboardId: string): Promise<void> {
     await this.client.delete(`/apps/${encodeURIComponent(appObjectId)}/dashboards/${encodeURIComponent(dashboardId)}`);

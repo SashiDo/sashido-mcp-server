@@ -48,7 +48,7 @@ export function describeDashboards(appName: string, list: DashboardList): string
     const state = !one.version ? ", a draft that was not kept yet" : `, version ${one.version}${one.hasDraft ? ", with a draft that waits for the person" : ""}`;
     out.push(`- [${one.id}] ${one.title}: ${one.widgets} widgets${state} (${[by(one.changedBy), day(one.updatedAt)].filter(Boolean).join(", ")})`);
   });
-  out.push("", "get_dashboard shows one with its description and what each widget shows now.");
+  out.push("", "They are listed in the order of their tabs; arrange_dashboards changes it when the person asks.", "get_dashboard shows one with its description and what each widget shows now.");
   return out.join("\n");
 }
 
@@ -193,6 +193,19 @@ export function registerDashboardTools(server: ToolServer, ctx: ToolContext): vo
           describeValues(saved, values),
         ].join("\n"),
       );
+    },
+  );
+
+  server.tool(
+    "arrange_dashboards",
+    "Put the dashboards of an app in the order the person wants: the order of their tabs in the SashiDo dashboard. Give the id of every dashboard of the app, each once, the first one first (list_dashboards shows them in the order they are in now). Only when the person asked for another order; they can also drag a tab themselves. It changes no dashboard, and it needs nobody to keep it.",
+    {
+      appObjectId,
+      dashboardIds: z.array(z.string()).min(1).max(40).describe("Every dashboard of the app by its id (in square brackets in list_dashboards), in the order wanted"),
+    },
+    async (args) => {
+      const [list, name] = await Promise.all([ctx.sashido().arrangeDashboards(args.appObjectId, args.dashboardIds), ctx.appName(args.appObjectId)]);
+      return text(["Done: the dashboards are in this order now.", "", describeDashboards(name, list)].join("\n"));
     },
   );
 

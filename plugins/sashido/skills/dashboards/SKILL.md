@@ -197,4 +197,5 @@ A dashboard may hang on a wall. Sessions, devices and the fields that identify a
 - Keep the ids of the widgets that stay.
 - Do not rename a key that a widget uses. Add a new key, move the widget, then stop writing the old one.
 - When a widget goes, say whether the trigger or job that fed it goes too. Code that counts for nobody still costs a write on every save.
+- `arrange_dashboards` puts the tabs in the order the person asked for: give every dashboard's id, the first one first. Only when they ask; they can also drag a tab themselves. It is not a draft and needs nobody to keep it.
 - `delete_dashboard` only when the person asked for it.

@@ -86,7 +86,7 @@ const call = async (name: string, args: Record<string, unknown>, auth = CODER) =
 const last = (method: string, path: string) =>
   [...api.requests].reverse().find((r) => r.method === method && r.path === path);
 
-const NAMES = ["list_dashboards", "get_dashboard", "save_dashboard", "delete_dashboard"];
+const NAMES = ["list_dashboards", "get_dashboard", "save_dashboard", "arrange_dashboards", "delete_dashboard"];
 
 describe("the dashboards of an app", () => {
   it("are offered with apps:read, and the format is told where it is needed", async () => {
@@ -174,6 +174,23 @@ describe("the dashboards of an app", () => {
     });
     expect(out.isError).toBe(true);
     expect(out.content[0]!.text).toContain("_Session is never shown on a dashboard");
+  });
+
+  it("are put in the order the person asked for", async () => {
+    api.answers.set("POST /apps/app1/dashboards/order", {
+      data: {
+        dashboards: [
+          { id: "d2", title: "Sales", widgets: 3, version: 1, hasDraft: false, by: {}, changedBy: {}, createdAt: "2026-12-01T00:00:00.000Z", updatedAt: "2026-12-02T00:00:00.000Z" },
+          { id: "d1", title: "Office TV", widgets: 2, version: 2, hasDraft: false, by: {}, changedBy: {}, createdAt: "2026-12-01T00:00:00.000Z", updatedAt: "2026-12-02T00:00:00.000Z" },
+        ],
+        limits: { maxDashboards: 20, maxWidgets: 24 },
+      },
+    });
+    const out = await call("arrange_dashboards", { appObjectId: "app1", dashboardIds: ["d2", "d1"] });
+    expect(last("POST", "/apps/app1/dashboards/order")!.body).toEqual({ ids: ["d2", "d1"] });
+    const said = out.content[0]!.text;
+    expect(said).toContain("in this order now");
+    expect(said.indexOf("[d2] Sales")).toBeLessThan(said.indexOf("[d1] Office TV"));
   });
 
   it("is deleted when asked", async () => {

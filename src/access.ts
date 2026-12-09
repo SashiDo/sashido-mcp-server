@@ -137,6 +137,7 @@ export const TOOL_POLICY: Record<string, ToolPolicy> = {
   list_dashboards: read("apps:read"),
   get_dashboard: read("apps:read"),
   save_dashboard: write("apps:read"),
+  arrange_dashboards: write("apps:read"),
   delete_dashboard: write("apps:read"),
   // asking the person: for an app, or for a secret only they type. Asking
   // changes nothing by itself, so it is there in read-only mode too.
