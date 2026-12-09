@@ -251,6 +251,8 @@ export interface Dashboard extends Omit<DashboardSummary, 'widgets'> {
 
 /** What one widget shows right now, or why it shows nothing */
 export interface DashboardWidgetValues {
+  /** combo: the points of each of its series; groups: the values by label of each */
+  series?: Array<{ id: string; unit?: string; points?: Array<{ t: number; v: number }>; rows?: Array<{ label: string; value: number }>; error?: string }>;
   /** status: the things and the state each is in */
   items?: Array<{ label: string; status: string; tone: string; at?: number }>;
   id: string;
@@ -272,7 +274,16 @@ export interface DashboardValues {
 }
 
 /** What is sent to make or change a dashboard: checked by the API */
+export interface DashboardMark {
+  at: string;
+  label: string;
+}
+
 export interface DashboardBody {
+  /** Moments marked on every chart over time */
+  marks?: DashboardMark[];
+  /** Also mark the deploys of the app */
+  deploys?: boolean;
   title: string;
   refresh?: number;
   timezone?: string;

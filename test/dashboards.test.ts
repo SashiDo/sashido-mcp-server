@@ -96,7 +96,7 @@ describe("the dashboards of an app", () => {
     NAMES.forEach((name) => expect(without).not.toContain(name));
 
     const save = offered.find((t) => t.name === "save_dashboard")!.description;
-    ["platform", "data", "prepared", "function", "ratio", "SashiDoDashboardStat", "50,000", "_Session", "email", "gauge", "area", "pie", "donut", "max", "combo", "series", "stack", "status", "tiles", "states", "unit", "labelField"].forEach((word) =>
+    ["platform", "data", "prepared", "function", "ratio", "SashiDoDashboardStat", "50,000", "_Session", "email", "gauge", "area", "pie", "donut", "max", "combo", "series", "stack", "status", "tiles", "states", "unit", "labelField", "levels", "trend", "groups", "share"].forEach((word) =>
       expect(save).toContain(word),
     );
     expect(save).toContain("you cannot do it for them");
@@ -124,6 +124,9 @@ describe("the dashboards of an app", () => {
     const widgets = [{ type: "number", title: "New users today", source: "data", className: "_User", period: "today" }];
     const out = await call("save_dashboard", { appObjectId: "app1", title: "Office TV", timezone: "Europe/Sofia", widgets });
     expect(last("POST", "/apps/app1/dashboards")!.body).toEqual({ title: "Office TV", timezone: "Europe/Sofia", widgets });
+    // what happened, and deploys, go with the description
+    await call("save_dashboard", { appObjectId: "app1", title: "Office TV", widgets, deploys: true, marks: [{ at: "2026-12-03", label: "Launched v2" }] });
+    expect(last("POST", "/apps/app1/dashboards")!.body).toEqual({ title: "Office TV", deploys: true, marks: [{ at: "2026-12-03", label: "Launched v2" }], widgets });
     const said = out.content[0]!.text;
     expect(said).toContain('Draft saved: "Office TV" [d1], 3 widgets');
     expect(said).toContain("Metrics > Dashboards");
@@ -144,6 +147,19 @@ describe("the dashboards of an app", () => {
     // what is shown did not change, and only the person keeps the draft
     expect(said).toContain("It is a DRAFT of version 3. The dashboard and its TVs still show version 2.");
     expect(said).toContain("What the draft shows now:");
+  });
+
+  it("a combo and groups say what each of their series has", () => {
+    const board = { ...BOARD, definition: { ...BOARD.definition, widgets: [{ id: "c1", type: "combo", title: "Together", source: "combo" }, { id: "g1", type: "groups", title: "By channel", source: "groups" }] } };
+    const said = describeValues(board as never, {
+      ...VALUES,
+      widgets: [
+        { id: "c1", series: [{ id: "c1.1", points: [{ t: 1, v: 2 }, { t: 2, v: 3 }] }, { id: "c1.2", error: "Nothing is kept under the key x yet." }] },
+        { id: "g1", series: [{ id: "g1.1", rows: [{ label: "Ads", value: 3 }] }, { id: "g1.2", rows: [] }] },
+      ],
+    } as never);
+    expect(said).toContain("- [c1] Together: series 1: 2 points; series 2 NOTHING TO SHOW: Nothing is kept under the key x yet.");
+    expect(said).toContain("- [g1] By channel: series 1: 1 labels; series 2: 0 labels");
   });
 
   it("what the API refuses is said as it said it", async () => {

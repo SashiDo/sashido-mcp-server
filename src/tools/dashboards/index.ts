@@ -24,6 +24,8 @@ export const WIDGET_FORMAT = [
   "A widget of the type combo shows 2 to 4 things over time in one chart, to see how they move together. It has no source of its own but series: a list, each with title, as (bars, line, area), a source with its fields (platform, data, prepared or function), and optionally axis (\"right\" for a second scale, when the two are of different sizes), format, and for bars stack (true: on top of the other stacked bars instead of beside them).",
   "A widget of the type status is a list of things and the state each is in (services, regions, jobs): layout list (each with its state at the end) or tiles (coloured tiles, read from across a room). The state is any text the app chooses (ok, degraded, Major Outage). Its colour comes from its tone: the usual words are known (ok, up, operational: good; degraded, slow, maintenance: warning; down, failed, outage: bad), and states says what the app's own words mean, e.g. states: { \"Rebuilding\": \"warning\" } (good, warning, bad, neutral). It reads from prepared (key: rows of SashiDoDashboardStat with label and status, and optionally value as the place in the list; the newest row of a label counts), from function (answers { items: [{ label, status }] }) or from data (className, labelField, statusField, optionally where: one object per thing, at most 50 shown).",
   "A plain number can carry a word: unit, e.g. apps or req/s (12 characters at most). Money (any currency by its three letters: EUR, USD, GBP, BGN), percent, duration and bytes (shown as KB, MB, GB by size) have their own.",
+  "A number or a gauge can warn by itself: levels: { warning: a number, bad: a number, direction: \"above\" (too much is the trouble: errors, memory; the default) or \"below\" (too little is: stock, sign-ups) }. A number of the sources platform and prepared can show how it moved lately as a small line in its tile: trend: true (prepared: the key needs rows with a time).",
+  "A widget of the type groups shows 2 to 4 values for every label as bars: series is a list, each with title and a source that answers values by label (data with groupBy, prepared, or function); layout is side (beside each other: spend against revenue by channel), stacked (on top of each other) or share (each label as 100%: visits by device for each quarter).",
   "Never shown: the classes _Session and _Installation, and the fields email, username, password, authData, sessionToken.",
 ].join("\n");
 
@@ -64,6 +66,17 @@ function numbers(values: DashboardWidgetValues | undefined): string {
     const shown = values.items.slice(0, 8).map((item) => `${item.label} ${item.status} (${item.tone})`);
     return `${values.items.length} things: ${shown.join(", ")}${values.items.length > 8 ? ", ..." : ""}`;
   }
+  if (values.series) {
+    // a combo or groups: each of its series, or why it has nothing
+    return values.series
+      .map((one, index) => {
+        if (one.error) {
+          return `series ${index + 1} NOTHING TO SHOW: ${one.error}`;
+        }
+        return one.rows ? `series ${index + 1}: ${one.rows.length} labels` : `series ${index + 1}: ${(one.points || []).length} points`;
+      })
+      .join("; ");
+  }
   if (values.rows) {
     const shown = values.rows.slice(0, 5).map((row) => `${row.label} ${row.value}`);
     return values.rows.length ? `${values.rows.length} rows: ${shown.join(", ")}${values.rows.length > 5 ? ", ..." : ""}` : "no rows in this period";
@@ -96,7 +109,7 @@ export function describeValues(dashboard: Dashboard, values: DashboardValues): s
     const found = values.widgets.find((one) => one && one.id === widget.id);
     return `- [${widget.id}] ${widget.title}: ${numbers(found)}`;
   });
-  const broken = values.widgets.filter((one) => one && one.error).length;
+  const broken = values.widgets.filter((one) => one && (one.error || (one.series || []).some((series) => series.error))).length;
   const tail = broken
     ? `${broken} of ${lines.length} widgets have nothing to show. Each says why: fix the source it names, or tell the person what the app has to prepare first.`
     : "Every widget has numbers. Check that they are the numbers the person meant.";
@@ -156,10 +169,15 @@ export function registerDashboardTools(server: ToolServer, ctx: ToolContext): vo
       title: z.string().describe("What the dashboard is called, e.g. \"Office TV\""),
       refresh: z.number().int().optional().describe("Seconds between two refreshes on a screen, 30 to 3600 (default 60)"),
       timezone: z.string().optional().describe("Where \"today\" begins for the people who watch it, e.g. Europe/Sofia (default UTC)"),
+      marks: z
+        .array(z.object({ at: z.string().describe("A date or a time, e.g. 2026-12-03 or 2026-12-03T14:00:00Z"), label: z.string().describe("What happened, at most 40 characters") }))
+        .optional()
+        .describe("Moments marked on every chart over time, at most 30: a launch, a campaign, a price change. Only what the person told you happened, with the date they gave."),
+      deploys: z.boolean().optional().describe("true: also mark when the app's code was deployed, so a change in a number can be read against a deploy"),
       widgets: z.array(z.record(z.string(), z.unknown())).describe("1 to 24 widgets, in the order they are shown"),
     },
     async (args) => {
-      const body = { title: args.title, refresh: args.refresh, timezone: args.timezone, widgets: args.widgets };
+      const body = { title: args.title, refresh: args.refresh, timezone: args.timezone, marks: args.marks, deploys: args.deploys, widgets: args.widgets };
       const saved = args.dashboardId
         ? await ctx.sashido().changeDashboard(args.appObjectId, args.dashboardId, body)
         : await ctx.sashido().createDashboard(args.appObjectId, body);

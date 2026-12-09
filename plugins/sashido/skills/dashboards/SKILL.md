@@ -40,12 +40,17 @@ When the person already said exactly what they want, make that. Never make a das
   | Whether two things move together (orders and revenue, requests and memory) | combo: both in one chart |
   | What a total is made of, over time (requests from the API and from cloud code) | combo of stacked bars |
   | Whether each of several things is fine (services, regions, jobs, integrations) | status, as a list or as tiles |
+  | Two or three values for each of several things (spend and revenue by channel) | groups, side by side |
+  | How a whole splits, for each of several things (visits by device, each quarter) | groups, as shares |
 
   A pie of twelve slices says nothing: use rows. Do not show the same thing twice in two types.
 
   A combo is for a question, not for saving room: "did revenue follow orders?", "did memory rise with requests?". Put two things of different sizes on two scales (one on the right), or the smaller one is a flat line at the bottom. Three things at most read well; four is the limit.
 - **A status is a word, not a number.** For "is everything up?" use a status widget: one entry per thing, with the state as the app words it (ok, degraded, Major Outage). Tiles for a wall, a list beside other widgets. The usual words get their colour by themselves; for the app's own words say what they mean with states. Keep the states few and the same across things, or the wall is a patchwork.
 - **A number says what it counts.** "0 apps", "38 req/s": give a plain number its word with unit. Money takes a currency, sizes take the format bytes and are shown as KB, MB or GB by themselves.
+- **A number that can go wrong says when.** Errors an hour, a queue that grows, stock that runs low: give the number levels (warning, bad) and its tile turns amber and red by itself. Ask the person where "worth a look" and "wrong" begin; do not guess the levels.
+- **A number is more with its past.** Give the main numbers trend: true and each tile shows how it moved lately. It needs a past: a platform metric has one, a prepared number has one when its rows carry a time.
+- **Mark what happened.** When the person says "we launched on the 3rd" or "the campaign ran last week", put it in the dashboard's marks: every chart over time then shows the moment, and a jump in a line explains itself. Only what they told you, with the date they gave. Set deploys to true when they want to read numbers against releases of their code.
 - **A limit is a target.** Memory near the engine's limit, a goal for the month: give the widget a target and it warns by itself.
 - **Every widget says what it is.** Give each one an about: a sentence or two, in the person's words, on what it shows and how it is counted ("Orders with the status paid, counted the moment an order is saved. Refunds take one off."). Anyone on the team can open it behind the widget's info icon, so write it for someone who was not in this conversation. SashiDo adds where the number comes from by itself.
 - **Titles in the person's words.** "Paid orders today", not "Order count where status is paid".
