@@ -100,7 +100,8 @@ A new counter starts at zero while the class already holds history. Fill it once
 Two rules follow from that:
 
 - **A key has one shape and one kind of writer.** It is either added to (a counter, by triggers) or set (a number a job works out). A number that is set has exactly one row, made and overwritten by its one job; adding up would double it if there were two.
-- **Keep the class small.** A dashboard reads at most the last 30 days and at most 1,000 rows of a key. So: one row per key and hour (or day), never one row per event; and a daily job that deletes rows whose time is more than 35 days back. A class that only grows gets slower to read every week.
+- **Keep the rows few.** A dashboard reads at most the last 30 days and at most 1,000 rows of a key. So: one row per key and hour (or day), never one row per event.
+- **How long the history is kept is the person's decision.** Nothing deletes old rows by itself, so nothing is ever lost, and the class grows. Say so when you set a counter up, and offer a job that deletes points older than a time they choose (three months, a year, never). Write the job only when they want it, with the time they said. Do not delete history on your own.
 - **The name is fixed.** The class is SashiDoDashboardStat in every app, so that it never meets a class of the app's own. Do not use another name and do not keep anything else in it.
 - **To take something back, add a negative amount** (an order refunded: add -1). Never delete a row to correct a counter.
 
