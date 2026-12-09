@@ -27,6 +27,7 @@ export const WIDGET_FORMAT = [
   "A number or a gauge can warn by itself: levels: { warning: a number, bad: a number, direction: \"above\" (too much is the trouble: errors, memory; the default) or \"below\" (too little is: stock, sign-ups) }. A number of the sources platform and prepared can show how it moved lately as a small line in its tile: trend: true (prepared: the key needs rows with a time).",
   "A widget of the type groups shows 2 to 4 values for every label as bars: series is a list, each with title and a source that answers values by label (data with groupBy, prepared, or function); layout is side (beside each other: spend against revenue by channel), stacked (on top of each other) or share (each label as 100%: visits by device for each quarter).",
   "A widget of the type map shows values by country on a world map: it takes the same sources as rows (data with groupBy, prepared, function), and each label is a country, by its two letters (BG, US) or its English name. A label that is not a country is counted beside the map and not drawn.",
+  "A widget of the source prepared can be live: live: true. Then the dashboard looks at it every 2 seconds while someone watches, so a number a save trigger changes moves on the screen at once. It costs the app nothing: prepared numbers are read from the app's database, not through its Parse Server. At most 8 live widgets on a dashboard; other sources cannot be live.",
   "Never shown: the classes _Session and _Installation, and the fields email, username, password, authData, sessionToken.",
 ].join("\n");
 

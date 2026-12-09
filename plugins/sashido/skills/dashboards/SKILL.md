@@ -53,6 +53,7 @@ When the person already said exactly what they want, make that. Never make a das
 - **A number is more with its past.** Give the main numbers trend: true and each tile shows how it moved lately. It needs a past: a platform metric has one, a prepared number has one when its rows carry a time.
 - **Mark what happened.** When the person says "we launched on the 3rd" or "the campaign ran last week", put it in the dashboard's marks: every chart over time then shows the moment, and a jump in a line explains itself. Only what they told you, with the date they gave. Set deploys to true when they want to read numbers against releases of their code.
 - **A map needs a country on each object.** Look for a field that already holds one (country, countryCode, locale). Two letters (BG) and English names both work; a city, a language or free text do not. When the app has no such field, say so and offer to save the country at sign-up from now on: do not guess a country from an IP address, a phone number or a name, and do not show where single people are, only counts.
+- **Live is for what should move while someone looks.** Orders coming in, a queue, the state of services: a number the app keeps ready can be live (live: true), and it follows the app within two seconds. It needs a save trigger or a job that keeps the number up to date; a number that changes once a day gains nothing from being live. Up to eight on a dashboard: make the few that matter live, not all of them.
 - **A limit is a target.** Memory near the engine's limit, a goal for the month: give the widget a target and it warns by itself.
 - **Every widget says what it is.** Give each one an about: a sentence or two, in the person's words, on what it shows and how it is counted ("Orders with the status paid, counted the moment an order is saved. Refunds take one off."). Anyone on the team can open it behind the widget's info icon, so write it for someone who was not in this conversation. SashiDo adds where the number comes from by itself.
 - **Titles in the person's words.** "Paid orders today", not "Order count where status is paid".
@@ -171,7 +172,9 @@ It is called once per refresh of the dashboard, however many screens show it, an
 
 ## 6. How fresh the numbers are
 
-A dashboard refreshes by itself, every 30 seconds at the fastest. A number kept by a save trigger is right at each refresh; a number kept by a job is as fresh as the job's last run. Tell the person which is which when they ask for "live".
+A dashboard refreshes by itself, every 30 seconds at the fastest. A widget marked live is looked at every two seconds while someone watches. Either way a number is only as fresh as what keeps it: one kept by a save trigger is right the moment something is saved, one kept by a job is as fresh as the job's last run. When the person asks for "live", make the number one a save trigger keeps, mark the widget live, and say that it follows within two seconds.
+
+Reading what the app keeps ready costs the app nothing: it is read from the app's database, not through its Parse Server, so it is no request and no work for the engines. A number counted directly on a class, and a cloud function, are asked of the app at every refresh.
 
 ## 7. What never goes on a dashboard
 
