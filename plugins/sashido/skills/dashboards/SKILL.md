@@ -1,0 +1,144 @@
+---
+name: dashboards
+description: Make a dashboard for an app on SashiDo that shows what its people want to watch (sign-ups, orders, revenue, how the server is doing), in the SashiDo dashboard and on a TV. Use when the person says "make me a dashboard", "I want to see how many users sign up", "what should I be tracking?", "put our numbers on the office TV", "add revenue to the dashboard", or asks to change or fix a dashboard. Proposes dashboards from the app's own classes and server code, chooses where each number comes from, prepares numbers in the app when a class is large or the number should be fresh, and checks that every widget shows something.
+---
+
+# A dashboard of what matters
+
+The person says what they want to watch. You write a description of a dashboard; SashiDo draws it under Metrics > Dashboards and on any TV the person links to it. Follow the rules in the `backend` skill.
+
+A dashboard is a description, not code: a title and widgets, each with a type (a number, bars, a line, rows) and a source of numbers. `save_dashboard` holds the whole format. This skill is about what to show and where each number should come from.
+
+## 1. Find out what to show
+
+Read before you propose anything:
+
+1. `get_app_memory`: what is already decided about this app.
+2. `list_dashboards`: change the dashboard that exists instead of making a second.
+3. `list_classes`, and `get_class` for the ones that look like the heart of the app (orders, bookings, posts, subscriptions).
+4. `read_cloud_code`: what the app does when something is saved, and which jobs it runs.
+
+Then say in two or three sentences what you understand the app to be, and offer two or three dashboards that fit it, each with who it is for and the five to eight things it would show. For a shop: orders and revenue. For a social app: sign-ups and what people do. For any app: how the server is doing. Ask which one, and what is missing from it.
+
+When the person already said exactly what they want, make that. Never make a dashboard nobody asked for.
+
+## 2. What makes a dashboard worth watching
+
+- **One dashboard, one audience.** The founder's numbers and the server's health are two dashboards, not one crowded one.
+- **The numbers that matter first.** A top row of three to five numbers, then how they move over time, then how they break down.
+- **A number says more next to its past.** Give the main numbers `compare: true`, so the person reads "up 9% on last week" and not only "312".
+- **A limit is a target.** Memory near the engine's limit, a goal for the month: give the widget a target and it warns by itself.
+- **Titles in the person's words.** "Paid orders today", not "Order count where status is paid".
+- **A TV is read from across a room.** Twelve widgets at most, and nothing that needs explaining.
+- **Ask where "today" begins.** Set the dashboard's timezone to where its people are.
+
+## 3. Where each number comes from
+
+| The number | Source | Notes |
+|---|---|---|
+| Requests, traffic, storage, CPU, memory, restarts | `platform` | SashiDo measures these for every app. Nothing to prepare. |
+| A count, a sum or an average on a class of up to 50,000 objects | `data` | Asked of the app each time the dashboard refreshes. Filters are "equal to" only. |
+| Anything on a larger class, and any number that should be fresh the moment something happens | `prepared` | The app keeps the number ready. See the next section. |
+| Something that must be worked out when asked (a call to another service, a formula over several classes) | `function` | A cloud function of the app. See below. |
+| One number as a share of another | `ratio` | Divides two number widgets of the same dashboard. |
+
+Unsure whether a class is small enough? Use `data`, save, and read what the widget says: it refuses a class that is too large and names the way out.
+
+## 4. Numbers the app keeps ready
+
+Large classes and live counters are not counted when the dashboard is looked at. The app keeps the numbers in one small class, the dashboard reads them.
+
+**The class is the same in every app. Do not invent another name or other fields.**
+
+| | |
+|---|---|
+| Class | DashboardStat |
+| key (String) | which number this is |
+| value (Number) | the number |
+| t (Date) | for bars and a line: the start of the day or hour the value is of |
+| label (String) | for rows: what the value is of |
+
+Make it with `create_class` before any code writes to it, with access `serverOnly`: only the server reads and writes it.
+
+**Keys are named the same way everywhere:** what it is, a dot, which measure, in lower case. `orders.paid` for one number, `orders.by-day` for points, `orders.by-status` for rows, `revenue.today`, `users.active`. A widget of the source `prepared` names the key and nothing else.
+
+Three shapes:
+
+- **One number:** one row for the key. The code changes its value.
+- **Points over time:** one row for the key and each day (or hour), with t at the start of that day.
+- **Rows:** one row for the key and each label.
+
+Two ways to keep them, written and deployed as the `server-code` skill says:
+
+- **A save trigger, for a number that should be fresh.** When an order is saved as paid, add one to the row of `orders.paid` and to today's row of `orders.by-day`. Use the increment operation, not "read, add, save": two saves at the same moment must both count. Write with the master key. Catch every error: a counter that fails must never make the person's order fail.
+- **A job, for what needs a pass over the data** (a sum over a large class, a number of active users). It works in steps and remembers where it stopped, so each run reads only what is new. Schedule it with `schedule_job`.
+
+A new counter starts at zero while the class already holds history. Fill it once with a job that counts what is there, then let the trigger keep it.
+
+A row is made once. Two saves at the same moment that both find no row yet would each make one, and the number would be split between them. So the job that fills a counter makes its row, and for points over time it also makes the row of the next day ahead; the trigger then only ever adds to a row that is there.
+
+```js
+// One number, kept fresh by a trigger. DashboardStat is server-only.
+async function addTo(key, amount, extra = {}) {
+  const query = new Parse.Query('DashboardStat').equalTo('key', key);
+  Object.keys(extra).forEach((field) => query.equalTo(field, extra[field]));
+  const row = (await query.first({ useMasterKey: true })) || new Parse.Object('DashboardStat', { key, value: 0, ...extra });
+  row.increment('value', amount);
+  await row.save(null, { useMasterKey: true });
+}
+
+Parse.Cloud.afterSave('Order', async (request) => {
+  try {
+    const paidNow = request.object.get('status') === 'paid' && (!request.original || request.original.get('status') !== 'paid');
+    if (paidNow) {
+      const day = new Date(); day.setUTCHours(0, 0, 0, 0);
+      await addTo('orders.paid', 1);
+      await addTo('orders.by-day', 1, { t: day });
+    }
+  } catch (e) {
+    console.error('dashboard counter', e.message);
+  }
+});
+```
+
+Older Parse Server versions write triggers differently: the `server-code` skill says how for the app's version.
+
+## 5. A cloud function as a source
+
+The function answers one of three shapes, by the widget's type: a number as `{ value }`, bars or a line as `{ points: [{ t, v }] }` (t is a date), rows as `{ rows: [{ label, value }] }`. Anything else is not drawn.
+
+**It answers only the server.** Anyone holding the app's public keys can call a cloud function, so its first line refuses every caller without the master key:
+
+```js
+Parse.Cloud.define('dashboardRevenue', async (request) => {
+  if (!request.master) throw new Parse.Error(Parse.Error.OPERATION_FORBIDDEN, 'Not for clients.');
+  // ... work it out, keep it quick: it is called on every refresh
+  return { value: total };
+});
+```
+
+It is called once per refresh of the dashboard, however many screens show it, and it has a few seconds to answer. If it needs longer, it is a job and a `prepared` number.
+
+## 6. How fresh the numbers are
+
+A dashboard refreshes by itself, every 30 seconds at the fastest. A number kept by a save trigger is right at each refresh; a number kept by a job is as fresh as the job's last run. Tell the person which is which when they ask for "live".
+
+## 7. What never goes on a dashboard
+
+A dashboard may hang on a wall. Sessions, devices and the fields that identify a person are refused by SashiDo. Hold to the same line in what you prepare: no names, emails or phone numbers as labels of rows, no single person's activity. Count people, do not list them.
+
+## 8. Save, check, hand over
+
+1. `save_dashboard`. It answers with what each widget shows now.
+2. A widget that has nothing to show says why. Fix what it names (a wrong field, a class to prepare) and save again, until every widget has numbers, or tell the person what the app has to prepare first.
+3. Check the numbers are the ones meant: `query_objects` on a small class, or the person's own sense of "we had about 40 orders today".
+4. Tell the person where it is (Metrics > Dashboards) and that a TV is linked there by them: "Show on a TV", then the code the TV shows at the dashboard's address with /screen at the end. You cannot link a screen for them.
+5. Write into the app's memory (remember) which keys of DashboardStat are kept, and by which trigger or job. The next conversation needs it.
+
+## 9. Changing a dashboard later
+
+- Read it with `get_dashboard`, change the description, send it back whole with its id. What you leave out is gone.
+- Keep the ids of the widgets that stay.
+- Do not rename a key that a widget uses. Add a new key, move the widget, then stop writing the old one.
+- When a widget goes, say whether the trigger or job that fed it goes too. Code that counts for nobody still costs a write on every save.
+- `delete_dashboard` only when the person asked for it.
