@@ -7,7 +7,7 @@ description: Make a dashboard for an app on SashiDo that shows what its people w
 
 The person says what they want to watch. You write a description of a dashboard; SashiDo draws it under Metrics > Dashboards and on any TV the person links to it. Follow the rules in the `backend` skill.
 
-A dashboard is a description, not code: a title and widgets, each with a type (a number, bars, a line, rows) and a source of numbers. `save_dashboard` holds the whole format. This skill is about what to show and where each number should come from.
+A dashboard is a description, not code: a title and widgets, each with a type (a number, a gauge, bars, a line, an area, rows, a pie, a donut) and a source of numbers. `save_dashboard` holds the whole format. This skill is about what to show and where each number should come from.
 
 ## 1. Find out what to show
 
@@ -27,6 +27,18 @@ When the person already said exactly what they want, make that. Never make a das
 - **One dashboard, one audience.** The founder's numbers and the server's health are two dashboards, not one crowded one.
 - **The numbers that matter first.** A top row of three to five numbers, then how they move over time, then how they break down.
 - **A number says more next to its past.** Give the main numbers `compare: true`, so the person reads "up 9% on last week" and not only "312".
+- **The type says what kind of answer it is.**
+
+  | The person wants to know | Type |
+  |---|---|
+  | How much, right now | number |
+  | How close to a limit or a goal | gauge, with max |
+  | How it moves, day by day | bars |
+  | How it moves, with no gaps (memory, a running total) | line, or area when the size of it matters |
+  | What it is made of, a few parts of one whole (up to about six) | donut or pie |
+  | What it is made of, many parts, or parts to compare | rows |
+
+  A pie of twelve slices says nothing: use rows. Do not show the same thing twice in two types.
 - **A limit is a target.** Memory near the engine's limit, a goal for the month: give the widget a target and it warns by itself.
 - **Titles in the person's words.** "Paid orders today", not "Order count where status is paid".
 - **A TV is read from across a room.** Twelve widgets at most, and nothing that needs explaining.
