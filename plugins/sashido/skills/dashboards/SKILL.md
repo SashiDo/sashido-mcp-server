@@ -75,7 +75,12 @@ Two ways to keep them, written and deployed as the `server-code` skill says:
 
 A new counter starts at zero while the class already holds history. Fill it once with a job that counts what is there, then let the trigger keep it.
 
-A row is made once. Two saves at the same moment that both find no row yet would each make one, and the number would be split between them. So the job that fills a counter makes its row, and for points over time it also makes the row of the next day ahead; the trigger then only ever adds to a row that is there.
+**Counters need no lock.** SashiDo adds up the rows of the same key and the same time (or label). Two saves at the same moment that both find no row yet each make one and add to it: nothing is lost, the dashboard shows their sum. So a trigger only ever does one thing, "find the row or make it, then add to it", and never reads a number to write it back.
+
+Two rules follow from that:
+
+- **A key has one shape and one kind of writer.** It is either added to (a counter, by triggers) or set (a number a job works out). A number that is set has exactly one row, made and overwritten by its one job; adding up would double it if there were two.
+- **To take something back, add a negative amount** (an order refunded: add -1). Never delete a row to correct a counter.
 
 ```js
 // One number, kept fresh by a trigger. DashboardStat is server-only.
