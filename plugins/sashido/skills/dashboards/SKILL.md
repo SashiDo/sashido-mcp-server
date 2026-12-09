@@ -40,6 +40,7 @@ When the person already said exactly what they want, make that. Never make a das
   | Whether two things move together (orders and revenue, requests and memory) | combo: both in one chart |
   | What a total is made of, over time (requests from the API and from cloud code) | combo of stacked bars |
   | Whether each of several things is fine (services, regions, jobs, integrations) | status, as a list or as tiles |
+  | Where in the world (users, orders, visits by country) | map |
   | Two or three values for each of several things (spend and revenue by channel) | groups, side by side |
   | How a whole splits, for each of several things (visits by device, each quarter) | groups, as shares |
 
@@ -51,6 +52,7 @@ When the person already said exactly what they want, make that. Never make a das
 - **A number that can go wrong says when.** Errors an hour, a queue that grows, stock that runs low: give the number levels (warning, bad) and its tile turns amber and red by itself. Ask the person where "worth a look" and "wrong" begin; do not guess the levels.
 - **A number is more with its past.** Give the main numbers trend: true and each tile shows how it moved lately. It needs a past: a platform metric has one, a prepared number has one when its rows carry a time.
 - **Mark what happened.** When the person says "we launched on the 3rd" or "the campaign ran last week", put it in the dashboard's marks: every chart over time then shows the moment, and a jump in a line explains itself. Only what they told you, with the date they gave. Set deploys to true when they want to read numbers against releases of their code.
+- **A map needs a country on each object.** Look for a field that already holds one (country, countryCode, locale). Two letters (BG) and English names both work; a city, a language or free text do not. When the app has no such field, say so and offer to save the country at sign-up from now on: do not guess a country from an IP address, a phone number or a name, and do not show where single people are, only counts.
 - **A limit is a target.** Memory near the engine's limit, a goal for the month: give the widget a target and it warns by itself.
 - **Every widget says what it is.** Give each one an about: a sentence or two, in the person's words, on what it shows and how it is counted ("Orders with the status paid, counted the moment an order is saved. Refunds take one off."). Anyone on the team can open it behind the widget's info icon, so write it for someone who was not in this conversation. SashiDo adds where the number comes from by itself.
 - **Titles in the person's words.** "Paid orders today", not "Order count where status is paid".

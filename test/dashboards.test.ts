@@ -96,7 +96,7 @@ describe("the dashboards of an app", () => {
     NAMES.forEach((name) => expect(without).not.toContain(name));
 
     const save = offered.find((t) => t.name === "save_dashboard")!.description;
-    ["platform", "data", "prepared", "function", "ratio", "SashiDoDashboardStat", "50,000", "_Session", "email", "gauge", "area", "pie", "donut", "max", "combo", "series", "stack", "status", "tiles", "states", "unit", "labelField", "levels", "trend", "groups", "share"].forEach((word) =>
+    ["platform", "data", "prepared", "function", "ratio", "SashiDoDashboardStat", "50,000", "_Session", "email", "gauge", "area", "pie", "donut", "max", "combo", "series", "stack", "status", "tiles", "states", "unit", "labelField", "levels", "trend", "groups", "share", "map", "country"].forEach((word) =>
       expect(save).toContain(word),
     );
     expect(save).toContain("you cannot do it for them");
