@@ -40,6 +40,7 @@ When the person already said exactly what they want, make that. Never make a das
 
   A pie of twelve slices says nothing: use rows. Do not show the same thing twice in two types.
 - **A limit is a target.** Memory near the engine's limit, a goal for the month: give the widget a target and it warns by itself.
+- **Every widget says what it is.** Give each one an about: a sentence or two, in the person's words, on what it shows and how it is counted ("Orders with the status paid, counted the moment an order is saved. Refunds take one off."). Anyone on the team can open it behind the widget's info icon, so write it for someone who was not in this conversation. SashiDo adds where the number comes from by itself.
 - **Titles in the person's words.** "Paid orders today", not "Order count where status is paid".
 - **A TV is read from across a room.** Twelve widgets at most, and nothing that needs explaining.
 - **Ask where "today" begins.** Set the dashboard's timezone to where its people are.
