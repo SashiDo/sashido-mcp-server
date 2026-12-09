@@ -39,7 +39,8 @@ export function describeDashboards(appName: string, list: DashboardList): string
   }
   const out = [`The dashboards of "${appName}" (${list.dashboards.length} of at most ${list.limits.maxDashboards}):`];
   list.dashboards.forEach((one) => {
-    out.push(`- [${one.id}] ${one.title}: ${one.widgets} widgets (${[by(one.changedBy), day(one.updatedAt)].filter(Boolean).join(", ")})`);
+    const state = !one.version ? ", a draft that was not kept yet" : `, version ${one.version}${one.hasDraft ? ", with a draft that waits for the person" : ""}`;
+    out.push(`- [${one.id}] ${one.title}: ${one.widgets} widgets${state} (${[by(one.changedBy), day(one.updatedAt)].filter(Boolean).join(", ")})`);
   });
   out.push("", "get_dashboard shows one with its description and what each widget shows now.");
   return out.join("\n");
@@ -73,8 +74,19 @@ function numbers(values: DashboardWidgetValues | undefined): string {
 }
 
 /** What each widget shows right now: the check that a dashboard says what was meant */
+/** The description to read and to change: the draft when there is one, else what was kept */
+export const workingOf = (dashboard: Dashboard) => (dashboard.draft ? dashboard.draft.definition : dashboard.definition) || { title: dashboard.title, refresh: 60, timezone: "UTC", widgets: [] };
+
+/** What a person does with a draft, and that only they can */
+export function draftNote(dashboard: Dashboard): string {
+  const next = (dashboard.version || 0) + 1;
+  return dashboard.version
+    ? `It is a DRAFT of version ${next}. The dashboard and its TVs still show version ${dashboard.version}. The person looks at the draft under Metrics > Dashboards and presses "Keep as version ${next}", or Discard, which leaves the dashboard as it was. You cannot keep it or discard it for them: tell them it is there.`
+    : `It is a DRAFT: nothing was kept yet. The person looks at it under Metrics > Dashboards and presses "Keep as version 1", or Discard, which deletes it. A TV can show it only after it is kept. You cannot keep it for them: tell them it is there.`;
+}
+
 export function describeValues(dashboard: Dashboard, values: DashboardValues): string {
-  const lines = dashboard.definition.widgets.map((widget) => {
+  const lines = workingOf(dashboard).widgets.map((widget) => {
     const found = values.widgets.find((one) => one && one.id === widget.id);
     return `- [${widget.id}] ${widget.title}: ${numbers(found)}`;
   });
@@ -82,16 +94,19 @@ export function describeValues(dashboard: Dashboard, values: DashboardValues): s
   const tail = broken
     ? `${broken} of ${lines.length} widgets have nothing to show. Each says why: fix the source it names, or tell the person what the app has to prepare first.`
     : "Every widget has numbers. Check that they are the numbers the person meant.";
-  return ["What it shows now:", ...lines, "", tail].join("\n");
+  return [dashboard.draft ? "What the draft shows now:" : "What it shows now:", ...lines, "", tail].join("\n");
 }
 
 /** One dashboard: its description as it is kept, ready to be changed and saved again */
 export function describeDashboard(appName: string, dashboard: Dashboard, values?: DashboardValues): string {
   const out = [
     `Dashboard "${dashboard.title}" [${dashboard.id}] of "${appName}", made by ${by(dashboard.by) || "someone"} on ${day(dashboard.createdAt)}, last changed ${day(dashboard.updatedAt)}.`,
+    dashboard.draft ? draftNote(dashboard) : `It shows version ${dashboard.version}; it has no draft.`,
     "",
-    "Its description (send it back whole to save_dashboard with dashboardId to change it):",
-    JSON.stringify(dashboard.definition, null, 2),
+    dashboard.draft
+      ? "The description of the draft (send it back whole to save_dashboard with dashboardId to change the draft):"
+      : "Its description (send it back whole to save_dashboard with dashboardId to change it: that writes a draft):",
+    JSON.stringify(workingOf(dashboard), null, 2),
   ];
   if (values) {
     out.push("", describeValues(dashboard, values));
@@ -112,14 +127,12 @@ export function registerDashboardTools(server: ToolServer, ctx: ToolContext): vo
 
   server.tool(
     "get_dashboard",
-    "One dashboard: its description (the widgets and where each gets its numbers) and what each widget shows right now. Use it before changing a dashboard, and after saving one to see that every widget has numbers.",
+    "One dashboard: its description (the widgets and where each gets its numbers), what each widget shows right now, and whether it has a draft that waits for the person. Use it before changing a dashboard, and after saving one to see that every widget has numbers.",
     { appObjectId, dashboardId: z.string().describe("The dashboard, by the id in square brackets in list_dashboards") },
     async (args) => {
-      const [dashboard, values, name] = await Promise.all([
-        ctx.sashido().getDashboard(args.appObjectId, args.dashboardId),
-        ctx.sashido().getDashboardValues(args.appObjectId, args.dashboardId),
-        ctx.appName(args.appObjectId),
-      ]);
+      const [dashboard, name] = await Promise.all([ctx.sashido().getDashboard(args.appObjectId, args.dashboardId), ctx.appName(args.appObjectId)]);
+      // the numbers of what is described: the draft when there is one
+      const values = await ctx.sashido().getDashboardValues(args.appObjectId, args.dashboardId, !!dashboard.draft);
       return text(describeDashboard(name, dashboard, values));
     },
   );
@@ -127,7 +140,7 @@ export function registerDashboardTools(server: ToolServer, ctx: ToolContext): vo
   server.tool(
     "save_dashboard",
     [
-      "Make a dashboard, or replace the description of one (give dashboardId and the WHOLE description: what you leave out is gone). The person sees it at once under Metrics > Dashboards, and on any TV linked to it. You answer with what each widget shows now: a widget that has nothing to show says why.",
+      "Write a DRAFT of a new dashboard, or of a change to one (give dashboardId and the WHOLE description: what you leave out is gone). A draft changes nothing that is shown: the person looks at it under Metrics > Dashboards and keeps it, which makes it the next version and what the TVs show, or discards it. Only the person keeps or discards; saving again replaces the draft. You answer with what each widget of the draft shows now: a widget that has nothing to show says why.",
       "A dashboard is a description, not code. " + WIDGET_FORMAT,
       "Linking a TV is done by the person in the dashboard (\"Show on a TV\"); you cannot do it for them.",
     ].join("\n\n"),
@@ -144,10 +157,12 @@ export function registerDashboardTools(server: ToolServer, ctx: ToolContext): vo
       const saved = args.dashboardId
         ? await ctx.sashido().changeDashboard(args.appObjectId, args.dashboardId, body)
         : await ctx.sashido().createDashboard(args.appObjectId, body);
-      const values = await ctx.sashido().getDashboardValues(args.appObjectId, saved.id);
+      const values = await ctx.sashido().getDashboardValues(args.appObjectId, saved.id, true);
+      const draft = workingOf(saved);
       return text(
         [
-          `${args.dashboardId ? "Changed" : "Made"}: "${saved.title}" [${saved.id}], ${saved.definition.widgets.length} widgets. The person finds it under Metrics > Dashboards.`,
+          `Draft saved: "${draft.title}" [${saved.id}], ${draft.widgets.length} widgets.`,
+          draftNote(saved),
           "",
           describeValues(saved, values),
         ].join("\n"),
@@ -157,7 +172,7 @@ export function registerDashboardTools(server: ToolServer, ctx: ToolContext): vo
 
   server.tool(
     "delete_dashboard",
-    "Delete a dashboard. The TVs linked to it stop showing it. Only when the person asked for it: it cannot be brought back.",
+    "Delete a dashboard with all its versions. The TVs linked to it stop showing it. Only when the person asked for it: it cannot be brought back. To undo a change, do not delete: the person discards the draft, or brings an earlier version back, in the dashboard.",
     { appObjectId, dashboardId: z.string().describe("The dashboard, by the id in square brackets in list_dashboards") },
     async (args) => {
       await ctx.sashido().deleteDashboard(args.appObjectId, args.dashboardId);

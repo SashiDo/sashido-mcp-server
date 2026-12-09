@@ -210,6 +210,10 @@ export interface DashboardSummary {
   id: string;
   title: string;
   widgets: number;
+  /** The version it shows; 0 while nothing was kept: it is only a draft */
+  version: number;
+  /** A change waits for a person to keep it or discard it */
+  hasDraft: boolean;
   by: DashboardAuthor;
   changedBy: DashboardAuthor;
   createdAt: string;
@@ -230,9 +234,19 @@ export interface DashboardWidget {
   [key: string]: unknown;
 }
 
+export interface DashboardDefinition {
+  title: string;
+  refresh: number;
+  timezone: string;
+  widgets: DashboardWidget[];
+}
+
 /** A dashboard with its description */
 export interface Dashboard extends Omit<DashboardSummary, 'widgets'> {
-  definition: { title: string; refresh: number; timezone: string; widgets: DashboardWidget[] };
+  /** What was kept last, which is what screens show; null while it is only a draft */
+  definition: DashboardDefinition | null;
+  /** A change that waits for a person: beside what it shows, not in its place */
+  draft?: { definition: DashboardDefinition; by: DashboardAuthor; at: string };
 }
 
 /** What one widget shows right now, or why it shows nothing */
@@ -904,9 +918,10 @@ export class SashidoClient {
   }
 
   // What each widget shows now - GET /apps/{id}/dashboards/{dashboardId}/values
-  async getDashboardValues(appObjectId: string, dashboardId: string): Promise<DashboardValues> {
+  // draft: the numbers of the draft, not of what was kept
+  async getDashboardValues(appObjectId: string, dashboardId: string, draft = false): Promise<DashboardValues> {
     const response = await this.client.get<{ data: DashboardValues }>(
-      `/apps/${encodeURIComponent(appObjectId)}/dashboards/${encodeURIComponent(dashboardId)}/values`,
+      `/apps/${encodeURIComponent(appObjectId)}/dashboards/${encodeURIComponent(dashboardId)}/values${draft ? '?draft=true' : ''}`,
     );
     return response.data.data;
   }

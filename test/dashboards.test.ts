@@ -21,6 +21,8 @@ const BOARD = {
   title: "Office TV",
   by: { name: "Ani", tokenName: "laptop", client: "Claude Desktop" },
   changedBy: { name: "Ani" },
+  version: 2,
+  hasDraft: false,
   createdAt: "2026-12-02T10:00:00.000Z",
   updatedAt: "2026-12-08T10:00:00.000Z",
   definition: { title: "Office TV", refresh: 60, timezone: "UTC", widgets: WIDGETS },
@@ -37,7 +39,7 @@ const VALUES = {
   ],
 };
 const LIST = {
-  dashboards: [{ id: "d1", title: "Office TV", widgets: 3, by: BOARD.by, changedBy: BOARD.changedBy, createdAt: BOARD.createdAt, updatedAt: BOARD.updatedAt }],
+  dashboards: [{ id: "d1", title: "Office TV", widgets: 3, version: 2, hasDraft: false, by: BOARD.by, changedBy: BOARD.changedBy, createdAt: BOARD.createdAt, updatedAt: BOARD.updatedAt }],
   limits: { maxDashboards: 20, maxWidgets: 24 },
 };
 
@@ -103,7 +105,7 @@ describe("the dashboards of an app", () => {
   it("are listed with their ids, and an empty list says how to begin", async () => {
     const said = (await call("list_dashboards", { appObjectId: "app1" })).content[0]!.text;
     expect(said).toContain('The dashboards of "Pawtrack" (1 of at most 20)');
-    expect(said).toContain("- [d1] Office TV: 3 widgets (Ani, 2026-12-08)");
+    expect(said).toContain("- [d1] Office TV: 3 widgets, version 2 (Ani, 2026-12-08)");
     expect(describeDashboards("Pawtrack", { dashboards: [], limits: LIST.limits })).toContain("has no dashboards yet");
   });
 
@@ -118,21 +120,30 @@ describe("the dashboards of an app", () => {
   });
 
   it("is made from a description, and answers with what it shows", async () => {
-    api.answers.set("POST /apps/app1/dashboards", { data: BOARD });
+    api.answers.set("POST /apps/app1/dashboards", { data: { ...BOARD, version: 0, definition: null, hasDraft: true, draft: { definition: BOARD.definition, by: BOARD.by, at: BOARD.updatedAt } } });
     const widgets = [{ type: "number", title: "New users today", source: "data", className: "_User", period: "today" }];
     const out = await call("save_dashboard", { appObjectId: "app1", title: "Office TV", timezone: "Europe/Sofia", widgets });
     expect(last("POST", "/apps/app1/dashboards")!.body).toEqual({ title: "Office TV", timezone: "Europe/Sofia", widgets });
     const said = out.content[0]!.text;
-    expect(said).toContain('Made: "Office TV" [d1], 3 widgets');
+    expect(said).toContain('Draft saved: "Office TV" [d1], 3 widgets');
     expect(said).toContain("Metrics > Dashboards");
+    // a new one: nothing was kept, the person keeps it as version 1
+    expect(said).toContain('"Keep as version 1"');
+    expect(said).toContain("You cannot keep it for them");
+    expect(last("GET", "/apps/app1/dashboards/d1/values")!.query).toEqual({ draft: "true" });
     expect(said).toContain("NOTHING TO SHOW");
   });
 
   it("is changed by sending its whole description again", async () => {
-    api.answers.set("PUT /apps/app1/dashboards/d1", { data: BOARD });
+    const tried = { ...BOARD.definition, title: "Launch week" };
+    api.answers.set("PUT /apps/app1/dashboards/d1", { data: { ...BOARD, hasDraft: true, draft: { definition: tried, by: BOARD.by, at: BOARD.updatedAt } } });
     const out = await call("save_dashboard", { appObjectId: "app1", dashboardId: "d1", title: "Office TV", refresh: 120, widgets: WIDGETS });
     expect(last("PUT", "/apps/app1/dashboards/d1")!.body).toEqual({ title: "Office TV", refresh: 120, widgets: WIDGETS });
-    expect(out.content[0]!.text).toContain('Changed: "Office TV" [d1]');
+    const said = out.content[0]!.text;
+    expect(said).toContain('Draft saved: "Launch week" [d1]');
+    // what is shown did not change, and only the person keeps the draft
+    expect(said).toContain("It is a DRAFT of version 3. The dashboard and its TVs still show version 2.");
+    expect(said).toContain("What the draft shows now:");
   });
 
   it("what the API refuses is said as it said it", async () => {

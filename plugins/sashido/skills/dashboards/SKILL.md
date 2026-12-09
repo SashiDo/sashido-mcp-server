@@ -152,15 +152,18 @@ A dashboard may hang on a wall. Sessions, devices and the fields that identify a
 
 ## 8. Save, check, hand over
 
-1. `save_dashboard`. It answers with what each widget shows now.
+1. `save_dashboard`. What you save is a draft: nothing that is shown changes, and no TV shows it. It answers with what each widget of the draft shows now.
 2. A widget that has nothing to show says why. Fix what it names (a wrong field, a class to prepare) and save again, until every widget has numbers, or tell the person what the app has to prepare first.
 3. Check the numbers are the ones meant: `query_objects` on a small class, or the person's own sense of "we had about 40 orders today".
-4. Tell the person where it is (Metrics > Dashboards) and that a TV is linked there by them: "Show on a TV", then the code the TV shows at the dashboard's address with /screen at the end. You cannot link a screen for them.
-5. Write into the app's memory (remember) which keys of DashboardStat are kept, and by which trigger or job. The next conversation needs it.
+4. Hand it over. Tell the person the draft waits for them under Metrics > Dashboards: they look at it and press Keep, which makes it the next version, or Discard, which leaves the dashboard as it was. You cannot keep or discard for them, and do not say "done" before they kept it. If they want something different, save again: the new draft replaces the old one.
+5. After it is kept, a TV is linked there by them: "Show on a TV", then the code the TV shows at the dashboard's address with /screen at the end. You cannot link a screen for them.
+6. Write into the app's memory (remember) which keys of DashboardStat are kept, and by which trigger or job. The next conversation needs it.
 
 ## 9. Changing a dashboard later
 
-- Read it with `get_dashboard`, change the description, send it back whole with its id. What you leave out is gone.
+- Read it with `get_dashboard`, change the description, send it back whole with its id. What you leave out is gone. This writes a draft beside what the dashboard shows; the TVs keep showing the last version until the person keeps the draft.
+- When it already has a draft, `get_dashboard` gives you the draft: go on from it, unless the person wants to start over from what is shown.
+- Every kept draft is a version (the last 20 stay). When a change turned out wrong, the person brings an earlier version back under Versions in the dashboard; you do not rebuild it from memory.
 - Keep the ids of the widgets that stay.
 - Do not rename a key that a widget uses. Add a new key, move the widget, then stop writing the old one.
 - When a widget goes, say whether the trigger or job that fed it goes too. Code that counts for nobody still costs a write on every save.
