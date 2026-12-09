@@ -37,13 +37,15 @@ When the person already said exactly what they want, make that. Never make a das
   | How it moves, with no gaps (memory, a running total) | line, or area when the size of it matters |
   | What it is made of, a few parts of one whole (up to about six) | donut or pie |
   | What it is made of, many parts, or parts to compare | rows |
-
   | Whether two things move together (orders and revenue, requests and memory) | combo: both in one chart |
   | What a total is made of, over time (requests from the API and from cloud code) | combo of stacked bars |
+  | Whether each of several things is fine (services, regions, jobs, integrations) | status, as a list or as tiles |
 
   A pie of twelve slices says nothing: use rows. Do not show the same thing twice in two types.
 
   A combo is for a question, not for saving room: "did revenue follow orders?", "did memory rise with requests?". Put two things of different sizes on two scales (one on the right), or the smaller one is a flat line at the bottom. Three things at most read well; four is the limit.
+- **A status is a word, not a number.** For "is everything up?" use a status widget: one entry per thing, with the state as the app words it (ok, degraded, Major Outage). Tiles for a wall, a list beside other widgets. The usual words get their colour by themselves; for the app's own words say what they mean with states. Keep the states few and the same across things, or the wall is a patchwork.
+- **A number says what it counts.** "0 apps", "38 req/s": give a plain number its word with unit. Money takes a currency, sizes take the format bytes and are shown as KB, MB or GB by themselves.
 - **A limit is a target.** Memory near the engine's limit, a goal for the month: give the widget a target and it warns by itself.
 - **Every widget says what it is.** Give each one an about: a sentence or two, in the person's words, on what it shows and how it is counted ("Orders with the status paid, counted the moment an order is saved. Refunds take one off."). Anyone on the team can open it behind the widget's info icon, so write it for someone who was not in this conversation. SashiDo adds where the number comes from by itself.
 - **Titles in the person's words.** "Paid orders today", not "Order count where status is paid".
@@ -125,6 +127,21 @@ Parse.Cloud.afterSave('Order', async (request) => {
 ```
 
 Older Parse Server versions write triggers differently: the `server-code` skill says how for the app's version.
+
+### States of things
+
+A status widget reads the same class under a key, one row per thing:
+
+| Field | Holds |
+|---|---|
+| key | which list this is, e.g. services.status |
+| label | the thing: "Payments API" |
+| status | the state it is in, a text: "ok" |
+| value | optional: its place in the list (1, 2, 3); without it the list is by name |
+
+The code that checks a thing (a job that calls each service, a trigger on the class that already holds the state) finds the row of that key and label and sets its status. Change the row, do not add one per check: the newest row of a label counts, and old ones only pile up. The widget shows since when a state has held, from when the row last changed, so do not save a row whose status did not change.
+
+When the app already has a class with one object per thing and its state in a field, do not copy it: use the source data with className, labelField and statusField.
 
 ## 5. A cloud function as a source
 

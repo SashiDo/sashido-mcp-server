@@ -22,6 +22,8 @@ export const WIDGET_FORMAT = [
   "- function: a cloud function of the app that answers { value }, { points: [{ t, v }] } or { rows: [{ label, value }] }. function: its name. For what must be worked out at the moment of asking.",
   "- ratio: one number widget divided by another. top, bottom: their ids. Shown as a percentage.",
   "A widget of the type combo shows 2 to 4 things over time in one chart, to see how they move together. It has no source of its own but series: a list, each with title, as (bars, line, area), a source with its fields (platform, data, prepared or function), and optionally axis (\"right\" for a second scale, when the two are of different sizes), format, and for bars stack (true: on top of the other stacked bars instead of beside them).",
+  "A widget of the type status is a list of things and the state each is in (services, regions, jobs): layout list (each with its state at the end) or tiles (coloured tiles, read from across a room). The state is any text the app chooses (ok, degraded, Major Outage). Its colour comes from its tone: the usual words are known (ok, up, operational: good; degraded, slow, maintenance: warning; down, failed, outage: bad), and states says what the app's own words mean, e.g. states: { \"Rebuilding\": \"warning\" } (good, warning, bad, neutral). It reads from prepared (key: rows of DashboardStat with label and status, and optionally value as the place in the list; the newest row of a label counts), from function (answers { items: [{ label, status }] }) or from data (className, labelField, statusField, optionally where: one object per thing, at most 50 shown).",
+  "A plain number can carry a word: unit, e.g. apps or req/s (12 characters at most). Money (any currency by its three letters: EUR, USD, GBP, BGN), percent, duration and bytes (shown as KB, MB, GB by size) have their own.",
   "Never shown: the classes _Session and _Installation, and the fields email, username, password, authData, sessionToken.",
 ].join("\n");
 
@@ -57,6 +59,10 @@ function numbers(values: DashboardWidgetValues | undefined): string {
   if (typeof values.value === "number") {
     const before = typeof values.previous === "number" ? ` (the period before: ${values.previous})` : "";
     return `${values.value}${unit}${before}`;
+  }
+  if (values.items) {
+    const shown = values.items.slice(0, 8).map((item) => `${item.label} ${item.status} (${item.tone})`);
+    return `${values.items.length} things: ${shown.join(", ")}${values.items.length > 8 ? ", ..." : ""}`;
   }
   if (values.rows) {
     const shown = values.rows.slice(0, 5).map((row) => `${row.label} ${row.value}`);

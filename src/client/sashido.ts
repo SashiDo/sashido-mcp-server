@@ -251,6 +251,8 @@ export interface Dashboard extends Omit<DashboardSummary, 'widgets'> {
 
 /** What one widget shows right now, or why it shows nothing */
 export interface DashboardWidgetValues {
+  /** status: the things and the state each is in */
+  items?: Array<{ label: string; status: string; tone: string; at?: number }>;
   id: string;
   unit?: string;
   value?: number;
