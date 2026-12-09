@@ -21,6 +21,7 @@ export const WIDGET_FORMAT = [
   "- prepared: a number the app keeps ready in its DashboardStat class. key (e.g. orders.paid); for bars, a line and an area also period (24h, 7d, 30d). The way for large classes and for numbers that should be fresh.",
   "- function: a cloud function of the app that answers { value }, { points: [{ t, v }] } or { rows: [{ label, value }] }. function: its name. For what must be worked out at the moment of asking.",
   "- ratio: one number widget divided by another. top, bottom: their ids. Shown as a percentage.",
+  "A widget of the type combo shows 2 to 4 things over time in one chart, to see how they move together. It has no source of its own but series: a list, each with title, as (bars, line, area), a source with its fields (platform, data, prepared or function), and optionally axis (\"right\" for a second scale, when the two are of different sizes), format, and for bars stack (true: on top of the other stacked bars instead of beside them).",
   "Never shown: the classes _Session and _Installation, and the fields email, username, password, authData, sessionToken.",
 ].join("\n");
 

@@ -7,7 +7,7 @@ description: Make a dashboard for an app on SashiDo that shows what its people w
 
 The person says what they want to watch. You write a description of a dashboard; SashiDo draws it under Metrics > Dashboards and on any TV the person links to it. Follow the rules in the `backend` skill.
 
-A dashboard is a description, not code: a title and widgets, each with a type (a number, a gauge, bars, a line, an area, rows, a pie, a donut) and a source of numbers. `save_dashboard` holds the whole format. This skill is about what to show and where each number should come from.
+A dashboard is a description, not code: a title and widgets, each with a type (a number, a gauge, bars, a line, an area, rows, a pie, a donut, or a combo of several things in one chart) and a source of numbers. `save_dashboard` holds the whole format. This skill is about what to show and where each number should come from.
 
 ## 1. Find out what to show
 
@@ -38,7 +38,12 @@ When the person already said exactly what they want, make that. Never make a das
   | What it is made of, a few parts of one whole (up to about six) | donut or pie |
   | What it is made of, many parts, or parts to compare | rows |
 
+  | Whether two things move together (orders and revenue, requests and memory) | combo: both in one chart |
+  | What a total is made of, over time (requests from the API and from cloud code) | combo of stacked bars |
+
   A pie of twelve slices says nothing: use rows. Do not show the same thing twice in two types.
+
+  A combo is for a question, not for saving room: "did revenue follow orders?", "did memory rise with requests?". Put two things of different sizes on two scales (one on the right), or the smaller one is a flat line at the bottom. Three things at most read well; four is the limit.
 - **A limit is a target.** Memory near the engine's limit, a goal for the month: give the widget a target and it warns by itself.
 - **Every widget says what it is.** Give each one an about: a sentence or two, in the person's words, on what it shows and how it is counted ("Orders with the status paid, counted the moment an order is saved. Refunds take one off."). Anyone on the team can open it behind the widget's info icon, so write it for someone who was not in this conversation. SashiDo adds where the number comes from by itself.
 - **Titles in the person's words.** "Paid orders today", not "Order count where status is paid".
