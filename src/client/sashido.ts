@@ -3,7 +3,7 @@ import { appConfig } from '../config.js';
 import { auditHeaders } from '../audit.js';
 import { AppSettingsView, CustomDomain, SettingsPatch, SettingsUpdate } from './settings.js';
 import { ProcessMetrics, ProcessMetricsRange } from './metrics.js';
-import { CodeDraft, CodeOperation, DraftChange, DraftFile, RepositoryFile, DraftSettings } from './code.js';
+import { PushDraft, PushDraftBody } from './pushDrafts.js';
 
 export interface Replicas {
   auto: boolean;
@@ -180,88 +180,6 @@ export interface BuildLog {
  * The SashiDo API with a personal access token. The token's scopes decide
  * what each call may do; app keys are never returned to it.
  */
-/** One note of an app's memory */
-export interface AppMemoryNote {
-  id: string;
-  kind: 'rule' | 'decision' | 'fact';
-  text: string;
-  why?: string;
-  by: { name?: string; tokenName?: string; client?: string };
-  agreed?: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface AppMemory {
-  notes: AppMemoryNote[];
-  rulesNeedMe: boolean;
-  limits: { maxNotes: number; maxTextLength: number };
-}
-
-/** One daily metric of an app over a period */
-export interface AppMetric {
-  name: string;
-  what: string;
-  unit: "count" | "bytes";
-  /** total: summed over the period; level: as of the last day */
-  kind: "total" | "level";
-  latest: number;
-  first: number;
-  total: number;
-  peak: number;
-  peakOn: string | null;
-}
-
-export interface AppMetricsSummary {
-  days: number;
-  from: string | null;
-  to: string | null;
-  metrics: AppMetric[];
-}
-
-export interface SupportRequestSent {
-  ticketId: string;
-  answerTo: string;
-}
-
-export interface AppMemoryChange {
-  note?: AppMemoryNote;
-  waiting?: { requestId: string; next: string };
-}
-
-/** An app the token may ask the person for, or already reaches */
-export interface AskableApp {
-  objectId: string;
-  name: string;
-  allowed: boolean;
-}
-
-/** Something asked of the person, and how it stands */
-/**
- * The answer to a publish in an app whose owner saves code themselves:
- * nothing was published, a request waits for them in the Dashboard
- */
-export interface PublishWaits {
-  waiting: { requestId: string; next: string; version: number };
-}
-
-export interface AssistantRequest {
-  id: string;
-  kind: 'app_access' | 'secret' | 'rule' | 'publish';
-  state: 'waiting' | 'approved' | 'denied' | 'expired';
-  app: { objectId: string; name: string };
-  name?: string;
-  why?: string;
-  /**
-   * publish: the draft's version, the paths it writes and removes, and the
-   * operation that follows the commit once the person saved it
-   */
-  change?: { version?: number; files?: string[]; deletes?: string[]; operationId?: string };
-  expiresAt: string;
-  /** What to say or do now, in the API's words */
-  next: string;
-}
-
 export class SashidoClient {
   private client: AxiosInstance;
 
@@ -615,117 +533,41 @@ export class SashidoClient {
     return response.data.data;
   }
 
-  // The code draft - /apps/{appObjectId}/code (see ./code.ts)
-  async getCodeDraft(appObjectId: string): Promise<CodeDraft> {
-    const response = await this.client.get<{ data: CodeDraft }>(`/apps/${encodeURIComponent(appObjectId)}/code`);
+  // Push drafts - /apps/{appObjectId}/push/drafts: a push that is written
+  // and not sent. Reading needs apps:read, writing data:write. The person
+  // sends a draft from the dashboard; no call here does.
+  private draftsPath(appObjectId: string, draftId?: string): string {
+    const drafts = `/apps/${encodeURIComponent(appObjectId)}/push/drafts`;
+    return draftId === undefined ? drafts : `${drafts}/${encodeURIComponent(draftId)}`;
+  }
+
+  /** The drafts that are not sent or discarded, the newest first */
+  async listPushDrafts(appObjectId: string): Promise<PushDraft[]> {
+    const response = await this.client.get<{ data: PushDraft[] }>(this.draftsPath(appObjectId));
+    return (response.data && response.data.data) || [];
+  }
+
+  /** One draft, in whatever state: draft, waiting, sent or discarded */
+  async getPushDraft(appObjectId: string, draftId: string): Promise<PushDraft> {
+    const response = await this.client.get<{ data: PushDraft }>(this.draftsPath(appObjectId, draftId));
     return response.data.data;
   }
 
-  /** A file of the draft; null when the draft does not hold it */
-  async readCodeFile(appObjectId: string, path: string): Promise<DraftFile | null> {
-    try {
-      const response = await this.client.get<{ data: DraftFile }>(`/apps/${encodeURIComponent(appObjectId)}/code/files`, {
-        params: { path },
-      });
-      return response.data.data;
-    } catch (error) {
-      if (error instanceof SashidoApiError && error.statusCode === 404) {
-        return null;
-      }
-      throw error;
-    }
-  }
-
-  /**
-   * A file as the app's repository has it, whatever the draft put in its
-   * place in the running app; null when the app's container cannot tell
-   * (an older image, more than one container, no answer)
-   */
-  async readRepositoryFile(appObjectId: string, path: string): Promise<RepositoryFile | null> {
-    try {
-      const response = await this.client.get<{ data: RepositoryFile }>(`/apps/${encodeURIComponent(appObjectId)}/code/base`, {
-        params: { path },
-      });
-      return response.data.data;
-    } catch (error) {
-      if (error instanceof SashidoApiError && (error.statusCode === 409 || error.statusCode === 404)) {
-        return null;
-      }
-      throw error;
-    }
-  }
-
-  async writeCodeFile(
-    appObjectId: string,
-    file: { path: string; content: string; encoding?: string },
-  ): Promise<DraftChange> {
-    const response = await this.client.put<{ data: DraftChange }>(`/apps/${encodeURIComponent(appObjectId)}/code/files`, file);
+  async createPushDraft(appObjectId: string, body: PushDraftBody): Promise<PushDraft> {
+    const response = await this.client.post<{ data: PushDraft }>(this.draftsPath(appObjectId), body);
     return response.data.data;
   }
 
-  async deleteCodeFile(appObjectId: string, path: string): Promise<DraftChange> {
-    const response = await this.client.delete<{ data: DraftChange }>(`/apps/${encodeURIComponent(appObjectId)}/code/files`, {
-      params: { path },
-    });
+  /** Writes the draft again, whole: what is left out is no longer in it */
+  async updatePushDraft(appObjectId: string, draftId: string, body: PushDraftBody): Promise<PushDraft> {
+    const response = await this.client.put<{ data: PushDraft }>(this.draftsPath(appObjectId, draftId), body);
     return response.data.data;
   }
 
-  async discardCodeDraft(appObjectId: string): Promise<DraftChange> {
-    const response = await this.client.post<{ data: DraftChange }>(`/apps/${encodeURIComponent(appObjectId)}/code/discard`);
+  /** Marks it discarded; the API lets a token discard only a draft it wrote */
+  async discardPushDraft(appObjectId: string, draftId: string): Promise<PushDraft> {
+    const response = await this.client.delete<{ data: PushDraft }>(this.draftsPath(appObjectId, draftId));
     return response.data.data;
-  }
-
-  async updateCodeSettings(appObjectId: string, patch: Partial<DraftSettings>): Promise<DraftSettings> {
-    const response = await this.client.patch<{ data: DraftSettings }>(
-      `/apps/${encodeURIComponent(appObjectId)}/code/settings`,
-      patch,
-    );
-    return response.data.data;
-  }
-
-  /** Starts loading the draft into the app's container; follow with getCodeOperation */
-  async applyCodeDraft(appObjectId: string): Promise<CodeOperation> {
-    const response = await this.client.post<{ data: CodeOperation }>(`/apps/${encodeURIComponent(appObjectId)}/code/apply`);
-    return response.data.data;
-  }
-
-  /** Starts putting the draft into the app's repository as one commit */
-  async publishCodeDraft(appObjectId: string, message?: string, untested?: boolean): Promise<CodeOperation | PublishWaits> {
-    const response = await this.client.post<{ data: CodeOperation | PublishWaits }>(
-      `/apps/${encodeURIComponent(appObjectId)}/code/publish`,
-      { ...(message ? { message } : {}), ...(untested ? { untested: true } : {}) },
-    );
-    return response.data.data;
-  }
-
-  /** Starts the app's own tests in its container, with the draft's code in place */
-  async testCodeDraft(appObjectId: string): Promise<CodeOperation> {
-    const response = await this.client.post<{ data: CodeOperation }>(`/apps/${encodeURIComponent(appObjectId)}/code/test`);
-    return response.data.data;
-  }
-
-  /** Starts a restart of the app's processes, in place */
-  async restartApp(appObjectId: string, processes?: string[]): Promise<CodeOperation> {
-    const response = await this.client.post<{ data: CodeOperation }>(
-      `/apps/${encodeURIComponent(appObjectId)}/restart`,
-      processes ? { processes } : {},
-    );
-    return response.data.data;
-  }
-
-  /** @param operationId an operation's id, or "latest"; null when there is none */
-  async getCodeOperation(appObjectId: string, operationId: string): Promise<CodeOperation | null> {
-    try {
-      const response = await this.client.get<{ data: CodeOperation }>(
-        `/apps/${encodeURIComponent(appObjectId)}/code/operations/${encodeURIComponent(operationId)}`,
-      );
-      return response.data.data || null;
-    } catch (error) {
-      if (error instanceof SashidoApiError && error.statusCode === 404) {
-        return null;
-      }
-      throw error;
-    }
   }
 
   // Environment Variables - GET /apps/{appObjectId}/env
@@ -773,73 +615,6 @@ export class SashidoClient {
       name: engineName,
       billingPolicy,
     });
-  }
-
-  // Requests, traffic and storage by day - GET /apps/{id}/metrics/summary
-  // null when the API doesn't have the route yet
-  async getAppMetricsSummary(appObjectId: string, days: number): Promise<AppMetricsSummary | null> {
-    try {
-      const response = await this.client.get<{ data: AppMetricsSummary }>(
-        `/apps/${encodeURIComponent(appObjectId)}/metrics/summary`,
-        { params: { days } },
-      );
-      const data = response.data && response.data.data;
-      return data && Array.isArray(data.metrics) ? data : null;
-    } catch (e) {
-      if (e instanceof SashidoApiError && e.statusCode === 404 && e.code === undefined) {
-        return null;
-      }
-      throw e;
-    }
-  }
-
-  // A request to SashiDo support - POST /apps/{id}/support
-  async contactSupport(appObjectId: string, body: { kind: string; subject: string; message: string }): Promise<SupportRequestSent> {
-    const response = await this.client.post<{ data: SupportRequestSent }>(`/apps/${encodeURIComponent(appObjectId)}/support`, body);
-    return response.data.data;
-  }
-
-  // What is known about an app - GET /apps/{id}/memory
-  async getAppMemory(appObjectId: string): Promise<AppMemory> {
-    const response = await this.client.get<{ data: AppMemory }>(`/apps/${encodeURIComponent(appObjectId)}/memory`);
-    return response.data.data;
-  }
-
-  // Remembers one thing - POST /apps/{id}/memory
-  async addAppMemory(appObjectId: string, body: { kind: string; text: string; why?: string; agreed?: boolean }): Promise<AppMemoryChange> {
-    const response = await this.client.post<{ data: AppMemoryChange }>(`/apps/${encodeURIComponent(appObjectId)}/memory`, body);
-    return response.data.data;
-  }
-
-  // Rewrites or retires a note - PATCH /apps/{id}/memory/{noteId}
-  async reviseAppMemory(
-    appObjectId: string,
-    noteId: string,
-    body: { text?: string; why?: string; retire?: boolean; reason?: string; agreed?: boolean },
-  ): Promise<AppMemoryChange> {
-    const response = await this.client.patch<{ data: AppMemoryChange }>(
-      `/apps/${encodeURIComponent(appObjectId)}/memory/${encodeURIComponent(noteId)}`,
-      body,
-    );
-    return response.data.data;
-  }
-
-  // The person's apps and which of them this token reaches - GET /requests/apps
-  async askableApps(): Promise<AskableApp[]> {
-    const response = await this.client.get<{ data: AskableApp[] }>('/requests/apps');
-    return response.data.data;
-  }
-
-  // Asks the person for an app or for a secret - POST /requests
-  async createRequest(body: { kind: 'app_access' | 'secret'; appObjectId: string; name?: string; why?: string }): Promise<AssistantRequest> {
-    const response = await this.client.post<{ data: AssistantRequest }>('/requests', body);
-    return response.data.data;
-  }
-
-  // How a request to the person stands - GET /requests/{id}
-  async getRequest(requestId: string): Promise<AssistantRequest> {
-    const response = await this.client.get<{ data: AssistantRequest }>(`/requests/${encodeURIComponent(requestId)}`);
-    return response.data.data;
   }
 
   // The access token: scopes, apps, expiry and user - GET /tokens/current

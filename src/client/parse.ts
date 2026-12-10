@@ -1,6 +1,7 @@
 import axios, { AxiosError, AxiosInstance } from 'axios';
 import { appConfig } from '../config.js';
 import { auditHeaders } from '../audit.js';
+import { PushHeldError, heldPushOf } from './pushDrafts.js';
 
 export interface ParseSchema {
   className: string;
@@ -105,6 +106,13 @@ export class ParseClient {
       (error: AxiosError<{ message?: unknown; error?: unknown }>) => {
         if (error.response) {
           const data = error.response.data;
+          // a push that waits for the person is not a plain failure: who
+          // called must be able to say where it waits (see sendPush)
+          const held = heldPushOf(error.response.status, data);
+          if (held) {
+            const said = data && typeof data.message === 'string' ? data.message : 'The push was NOT sent.';
+            throw new PushHeldError(said, held);
+          }
           const raw = data && (data.message || data.error);
           // cloud code may reject with an object
           const reason = raw && typeof raw !== 'string' ? JSON.stringify(raw) : raw;
@@ -364,6 +372,11 @@ export class ParseClient {
 
   // === PUSH NOTIFICATIONS ===
 
+  /**
+   * Throws PushHeldError when the API kept the push as a draft that waits
+   * for the person instead of sending it (409, code 331): the default for
+   * a push made with an access token.
+   */
   async sendPush(data: {
     where?: Record<string, unknown>;
     channels?: string[];

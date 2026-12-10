@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { ParseClient } from "../src/client/parse.js";
-import { FakeApi, startFakeApi, token } from "./fakeApi.js";
+import { PushHeldError } from "../src/client/pushDrafts.js";
+import { ErrorAnswer, FakeApi, startFakeApi, token } from "./fakeApi.js";
 
 // The paths and methods must match what the API's Parse proxy allows
 // (sashido-api src/lib/parseProxy/rules.ts); the answers are what SashiDo's
@@ -86,6 +87,33 @@ describe("ParseClient through the proxy", () => {
 
     api.answers.set(`GET ${P}/available_devices`, { available_devices: ["ios"] });
     expect(await client().listAvailableDevices()).toEqual(["ios"]);
+  });
+
+  it("tells a push that was held for the person from one that failed", async () => {
+    const push = { channels: ["news"], data: { alert: "Hi" } };
+    api.answers.set(`POST ${P}/push`, { result: true });
+    expect(await client().sendPush(push)).toEqual({ result: true });
+    expect(last()).toMatchObject({ method: "POST", path: `${P}/push`, body: push });
+
+    // the proxy's answer where a push from a token waits (sashido-api src/lib/push/hold.ts)
+    api.answers.set(
+      `POST ${P}/push`,
+      new ErrorAnswer(409, {
+        code: 331,
+        message: "The push was NOT sent.",
+        sent: false,
+        waiting: { draftId: "d9", requestId: "r7", state: "waiting", check: "GET /apps/app1/push/drafts/d9", next: "Waits." },
+      }),
+    );
+    const held = await client().sendPush(push).catch((e) => e);
+    expect(held).toBeInstanceOf(PushHeldError);
+    expect(held.message).toBe("The push was NOT sent.");
+    expect(held.waiting).toEqual({ draftId: "d9", requestId: "r7", state: "waiting", next: "Waits." });
+
+    api.answers.set(`POST ${P}/push`, new ErrorAnswer(409, { code: 305, message: "The app's server URL isn't a SashiDo one." }));
+    const refused = await client().sendPush(push).catch((e) => e);
+    expect(refused).not.toBeInstanceOf(PushHeldError);
+    expect(refused.message).toBe("The app's server URL isn't a SashiDo one. (HTTP 409)");
   });
 
   it("reads cloud code files", async () => {

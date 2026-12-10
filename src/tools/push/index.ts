@@ -1,13 +1,39 @@
 import { ToolContext, ToolServer } from '../../context.js';
 import { z } from 'zod';
+import { isToolAllowed } from '../../access.js';
+import { PushHeldError } from '../../client/pushDrafts.js';
+import { registerPushDraftTools } from './drafts.js';
+import { describeHeld } from './format.js';
+
+// said in both sending tools: on most apps they do not send
+const WAITS =
+  "On most apps a push from an assistant is not sent: the API keeps it as a draft that waits for the person, who sends it from the SashiDo Dashboard, and this tool then says so (the app's owner can turn that off). draft_push is the normal way; use this one only when the person told you to send directly.";
 
 export function registerPushTools(server: ToolServer, ctx: ToolContext): void {
   const getParseClient = async (args: { appObjectId: string }, _extra?: unknown) =>
     ctx.parse(args.appObjectId);
+
+  // The push was kept, not sent: say so plainly, and as a failed call, so
+  // no client takes it for a push that went out
+  const heldAnswer = (error: unknown) =>
+    error instanceof PushHeldError
+      ? {
+          content: [
+            {
+              type: 'text' as const,
+              text: describeHeld(error.waiting, isToolAllowed('get_push_draft', 'push', ctx.access)),
+            },
+          ],
+          isError: true,
+        }
+      : null;
+
+  registerPushDraftTools(server, ctx);
+
   // Send Push Notification
   server.tool(
     'send_push',
-    "Send a push notification to the app's iOS and Android devices: to everyone, to channels or to the installations matching a query, now or at a set time. It reaches real users: check the audience before sending.",
+    `Send a push notification to the app's iOS and Android devices: to everyone, to channels or to the installations matching a query, now or at a set time. It reaches real users: check the audience before sending. ${WAITS}`,
     {
       appObjectId: z.string().describe('The application object ID'),
       alert: z.string().describe('The notification message text'),
@@ -128,6 +154,10 @@ export function registerPushTools(server: ToolServer, ctx: ToolContext): void {
           ],
         };
       } catch (error) {
+        const held = heldAnswer(error);
+        if (held) {
+          return held;
+        }
         const message = error instanceof Error ? error.message : 'Unknown error';
         return {
           content: [
@@ -144,7 +174,7 @@ export function registerPushTools(server: ToolServer, ctx: ToolContext): void {
   // Send Push to Channels (simplified version)
   server.tool(
     'send_push_to_channels',
-    "Send a plain push notification to the devices subscribed to some channels. It reaches real users.",
+    `Send a plain push notification to the devices subscribed to some channels. It reaches real users. ${WAITS}`,
     {
       appObjectId: z.string().describe('The application object ID'),
       channels: z.string().describe('Comma-separated list of channels (e.g., "news,sports,updates")'),
@@ -172,6 +202,10 @@ export function registerPushTools(server: ToolServer, ctx: ToolContext): void {
           ],
         };
       } catch (error) {
+        const held = heldAnswer(error);
+        if (held) {
+          return held;
+        }
         const message = error instanceof Error ? error.message : 'Unknown error';
         return {
           content: [

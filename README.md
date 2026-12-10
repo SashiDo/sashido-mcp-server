@@ -159,48 +159,40 @@ For example: `https://mcp.sashido.io/mcp?read_only=true&apps=AbC123`
 | Scope | Allows |
 |---|---|
 | `account:read` | List apps, read the Activity (audit log), see an app's infrastructure |
-| `apps:read` | Builds, deployments, engines, health, Parse Server versions |
-| `apps:create` | Create apps, and nothing else that changes the bill. A token limited to some apps works in the app it creates |
+| `apps:read` | Builds, deployments, engines, health, Parse Server versions, reading push drafts |
 | `apps:write` | Create and rename apps, change engines, scale, high availability, Parse Server version |
-| `deploy` | Build, deploy and cancel; restart an app's processes in place |
-| `code:write` | Write server code and a website into an app's code draft and load it into the running app, without the app's GitHub repository. Server code can do anything with the app's data |
-| `support:write` | Send a request to SashiDo support in your name: a bug report with what was found. The assistant shows you the text first |
+| `deploy` | Build, deploy and cancel |
 | `env:read` / `env:write` | Environment variables |
 | `settings:read` / `settings:write` | App settings (login methods, multi-factor authentication, email, push, Live Queries, API options) and the custom domain. Secrets can be set, never read |
 | `logs:read` | Logs |
 | `data:read` | Schema, objects, cloud code, push status, jobs, webhooks, advisor |
-| `data:write` | Change data and schema, call functions, send push, run jobs, webhooks |
+| `data:write` | Change data and schema, call functions, write push drafts and send push, run jobs, webhooks |
 
 A client only sees the tools its token and options allow. The SashiDo API checks the same scopes again on every call.
 
 ## Tools
 
-104 tools in these groups (the names are what `features` takes):
+82 tools in these groups (the names are what `features` takes):
 
 | Group | Tools |
 |---|---|
 | `apps` | `list_apps`, `get_app`, `create_app`, `update_app_name` |
-| `memory` | `get_app_memory`, `remember`, `revise_memory`: what is known about an app across conversations and assistants: the rules its owner agreed to, decisions with their reasons, how it is built. Assistants read it first and keep it true |
-| `requests` | `request_app_access`, `request_secret`, `get_request`: what only the person decides. A token can be made to ask for each app; a secret's value is typed by the person and never passes through the assistant |
 | `audit` | `get_audit_log`: who did what and through which client (dashboard, API, MCP) |
 | `builds` | `list_builds`, `get_build_log`, `trigger_build`, `cancel_build` |
 | `deployments` | `get_deployment_info`, `deploy_app`, `cancel_deployment` |
 | `infrastructure` | `get_app_infrastructure`, `wait_for_deployment`, `list_parse_server_versions`, `change_parse_server_version` |
 | `engines` | `list_engines`, `set_engine`, `scale_app`, `set_high_availability` |
 | `health` | `check_app_health` |
-| `metrics` | `get_process_metrics`: CPU, memory, event loop lag and restarts over time, what each engine uses against its limits, and what stands out with what to do about it; `get_app_metrics`: requests, traffic, database and file storage by day, with the change over the period and the highest day |
-| `support` | `contact_support`: a request to SashiDo support in your name with what was found, sent only after you read it and say yes (scope `support:write`) |
+| `metrics` | `get_process_metrics`: CPU, memory, event loop lag and restarts over time, what each engine uses against its limits, and what stands out with what to do about it |
 | `env` | `list_env_vars`, `set_env_var`, `delete_env_var` |
 | `settings` | `get_app_settings`, `update_app_settings`, `get_custom_domain`, `set_custom_domain`, `remove_custom_domain` |
 | `classes` | `list_classes`, `get_class`, `get_class_permissions`, `create_class`, `add_field`, `update_class_permissions`, `delete_field`, `delete_class` |
 | `types` | `generate_types`: typed classes from the schema for TypeScript, Swift, Kotlin and Dart |
 | `advisor` | `get_app_advice`: security, data, cloud code and runtime checks, each with what to do; `plan_parse_server_upgrade`: what breaks in your cloud code on a newer version, where, and how to fix it |
-| `objects` | `query_objects`, `get_object`, `create_object`, `create_objects`, `update_object`, `delete_object` |
-| `roles` | `list_roles`, `list_role_members`, `create_role`, `add_user_to_role`, `remove_user_from_role`: who is an admin, who is an editor |
+| `objects` | `query_objects`, `get_object`, `create_object`, `update_object`, `delete_object` |
 | `files` | `upload_file`, `upload_file_from_url`*, `upload_file_from_path`* |
 | `cloud-functions` | `call_cloud_function`, `list_cloud_files`, `read_cloud_code` |
-| `code` | `get_code_status`, `read_code_file`, `write_code_file`, `write_code_from_path`*, `add_package`, `delete_code_file`, `discard_code`, `apply_code`, `test_code`, `publish_code`, `wait_for_code`, `update_code_settings`, `restart_app`: server code (`cloud/`) and a website (`public/`) kept as a draft outside the app's repository, loaded into the running app with the reason and the place when it does not load, and published to the repository as one commit when it is ready |
-| `push` | `send_push`, `send_push_to_channels`, `get_push_status`, `list_audiences`, `create_audience`, `delete_audience`, `list_available_devices` |
+| `push` | `draft_push`, `list_push_drafts`, `get_push_draft`, `update_push_draft`, `discard_push_draft`: the assistant writes a push, you review it in the Dashboard (Push Notifications › Send New Push) and send it; `send_push`, `send_push_to_channels` (held for you as a draft unless you turned that off for the app), `get_push_status`, `list_audiences`, `create_audience`, `delete_audience`, `list_available_devices` |
 | `jobs` | `list_available_jobs`, `list_scheduled_jobs`, `get_job_status`, `schedule_job`, `run_job`, `delete_job` |
 | `logs` | `get_logs`, `get_error_logs` |
 | `webhooks` | `list_/get_/create_/update_/delete_function_webhook`, `list_/get_/create_/update_/delete_trigger_webhook` |

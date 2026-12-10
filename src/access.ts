@@ -156,6 +156,15 @@ export const TOOL_POLICY: Record<string, ToolPolicy> = {
   send_push: write("data:write"),
   send_push_to_channels: write("data:write"),
   get_push_status: read("data:read"),
+  // push drafts: the assistant writes, the person sends from the dashboard.
+  // The API reads drafts with apps:read and writes them with data:write,
+  // the scope that can send a push.
+  draft_push: write("data:write"),
+  list_push_drafts: read("apps:read"),
+  get_push_draft: read("apps:read"),
+  update_push_draft: write("data:write"),
+  // marks a draft discarded, for good; only one this token wrote
+  discard_push_draft: destructive("data:write"),
   list_audiences: read("data:read"),
   list_available_devices: read("data:read"),
   create_audience: write("data:write"),
