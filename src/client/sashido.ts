@@ -2,6 +2,7 @@ import axios, { AxiosInstance, AxiosError } from 'axios';
 import { appConfig } from '../config.js';
 import { auditHeaders } from '../audit.js';
 import { AppSettingsView, CustomDomain, SettingsPatch, SettingsUpdate } from './settings.js';
+import { SavedView, ViewInput, ViewsList } from './views.js';
 import { ProcessMetrics, ProcessMetricsRange } from './metrics.js';
 import { CodeDraft, CodeOperation, DraftChange, DraftFile, RepositoryFile, DraftSettings } from './code.js';
 
@@ -689,6 +690,27 @@ export class SashidoClient {
   async updateAppSettings(appObjectId: string, patch: SettingsPatch): Promise<SettingsUpdate> {
     const response = await this.client.patch<{ data: SettingsUpdate }>(`/apps/${encodeURIComponent(appObjectId)}/settings`, patch);
     return response.data.data;
+  }
+
+  // Saved views of the Data browser - GET/POST /apps/{appObjectId}/views, PATCH/DELETE /apps/{appObjectId}/views/{viewId}
+  async listViews(appObjectId: string, className?: string): Promise<ViewsList> {
+    const query = className ? `?className=${encodeURIComponent(className)}` : '';
+    const response = await this.client.get<{ data: ViewsList }>(`/apps/${encodeURIComponent(appObjectId)}/views${query}`);
+    return response.data.data;
+  }
+
+  async createView(appObjectId: string, view: ViewInput): Promise<SavedView> {
+    const response = await this.client.post<{ data: SavedView }>(`/apps/${encodeURIComponent(appObjectId)}/views`, view);
+    return response.data.data;
+  }
+
+  async changeView(appObjectId: string, viewId: string, changes: ViewInput): Promise<SavedView> {
+    const response = await this.client.patch<{ data: SavedView }>(`/apps/${encodeURIComponent(appObjectId)}/views/${encodeURIComponent(viewId)}`, changes);
+    return response.data.data;
+  }
+
+  async deleteView(appObjectId: string, viewId: string): Promise<void> {
+    await this.client.delete(`/apps/${encodeURIComponent(appObjectId)}/views/${encodeURIComponent(viewId)}`);
   }
 
   // Custom domain - GET/PUT/DELETE /apps/{appObjectId}/domain

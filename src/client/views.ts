@@ -1,0 +1,51 @@
+// Saved views of the Data browser, as the API's /apps/{id}/views gives them.
+// A view only reads: nothing in it writes the app's data.
+
+export type ViewVisibility = "personal" | "team";
+
+export interface ViewFilter {
+  field: string;
+  constraint: string;
+  compareTo?: unknown;
+}
+
+export interface ViewColorRule {
+  field: string;
+  constraint: string;
+  value?: unknown;
+  color: string;
+}
+
+export interface SavedView {
+  id: string;
+  className: string;
+  name: string;
+  visibility: ViewVisibility;
+  mine: boolean;
+  canChange: boolean;
+  isDefault: boolean;
+  position: number;
+  filters: ViewFilter[];
+  sort?: string;
+  hidden: string[];
+  colors: ViewColorRule[];
+  by: { name?: string; tokenName?: string; client?: string };
+}
+
+export interface ViewsList {
+  views: SavedView[];
+  limits: { perClass: number; perApp: number };
+}
+
+/** A new view, or a change to one (only what is given changes) */
+export interface ViewInput {
+  className?: string;
+  name?: string;
+  visibility?: ViewVisibility;
+  filters?: ViewFilter[];
+  sort?: string | null;
+  hidden?: string[];
+  colors?: ViewColorRule[];
+  isDefault?: boolean;
+  position?: number;
+}

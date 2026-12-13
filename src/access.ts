@@ -105,6 +105,11 @@ export const TOOL_POLICY: Record<string, ToolPolicy> = {
   // App Settings: login methods, email, push, Live Queries, custom domain
   get_app_settings: read("settings:read"),
   update_app_settings: write("settings:write"),
+  // saved views of the Data browser: they only read the app's data
+  list_views: read("apps:read"),
+  save_view: write("data:write"),
+  update_view: write("data:write"),
+  delete_view: destructive("data:write"),
   get_custom_domain: read("settings:read"),
   set_custom_domain: write("settings:write"),
   remove_custom_domain: destructive("settings:write"),

@@ -159,20 +159,20 @@ For example: `https://mcp.sashido.io/mcp?read_only=true&apps=AbC123`
 | Scope | Allows |
 |---|---|
 | `account:read` | List apps, read the Activity (audit log), see an app's infrastructure |
-| `apps:read` | Builds, deployments, engines, health, Parse Server versions, reading push drafts |
+| `apps:read` | Builds, deployments, engines, health, Parse Server versions |
 | `apps:write` | Create and rename apps, change engines, scale, high availability, Parse Server version |
 | `deploy` | Build, deploy and cancel |
 | `env:read` / `env:write` | Environment variables |
 | `settings:read` / `settings:write` | App settings (login methods, multi-factor authentication, email, push, Live Queries, API options) and the custom domain. Secrets can be set, never read |
 | `logs:read` | Logs |
 | `data:read` | Schema, objects, cloud code, push status, jobs, webhooks, advisor |
-| `data:write` | Change data and schema, call functions, write push drafts and send push, run jobs, webhooks |
+| `data:write` | Change data and schema, call functions, send push, run jobs, webhooks |
 
 A client only sees the tools its token and options allow. The SashiDo API checks the same scopes again on every call.
 
 ## Tools
 
-82 tools in these groups (the names are what `features` takes):
+81 tools in these groups (the names are what `features` takes):
 
 | Group | Tools |
 |---|---|
@@ -187,12 +187,13 @@ A client only sees the tools its token and options allow. The SashiDo API checks
 | `env` | `list_env_vars`, `set_env_var`, `delete_env_var` |
 | `settings` | `get_app_settings`, `update_app_settings`, `get_custom_domain`, `set_custom_domain`, `remove_custom_domain` |
 | `classes` | `list_classes`, `get_class`, `get_class_permissions`, `create_class`, `add_field`, `update_class_permissions`, `delete_field`, `delete_class` |
+| `views` | `list_views`, `save_view`, `update_view`, `delete_view`: saved views of the Data browser (tabs over a class's table): conditions, sorting, hidden columns, rows coloured by rules; personal or the team's. They only read the app's data |
 | `types` | `generate_types`: typed classes from the schema for TypeScript, Swift, Kotlin and Dart |
 | `advisor` | `get_app_advice`: security, data, cloud code and runtime checks, each with what to do; `plan_parse_server_upgrade`: what breaks in your cloud code on a newer version, where, and how to fix it |
 | `objects` | `query_objects`, `get_object`, `create_object`, `update_object`, `delete_object` |
 | `files` | `upload_file`, `upload_file_from_url`*, `upload_file_from_path`* |
 | `cloud-functions` | `call_cloud_function`, `list_cloud_files`, `read_cloud_code` |
-| `push` | `draft_push`, `list_push_drafts`, `get_push_draft`, `update_push_draft`, `discard_push_draft`: the assistant writes a push, you review it in the Dashboard (Push Notifications › Send New Push) and send it; `send_push`, `send_push_to_channels` (held for you as a draft unless you turned that off for the app), `get_push_status`, `list_audiences`, `create_audience`, `delete_audience`, `list_available_devices` |
+| `push` | `send_push`, `send_push_to_channels`, `get_push_status`, `list_audiences`, `create_audience`, `delete_audience`, `list_available_devices` |
 | `jobs` | `list_available_jobs`, `list_scheduled_jobs`, `get_job_status`, `schedule_job`, `run_job`, `delete_job` |
 | `logs` | `get_logs`, `get_error_logs` |
 | `webhooks` | `list_/get_/create_/update_/delete_function_webhook`, `list_/get_/create_/update_/delete_trigger_webhook` |
