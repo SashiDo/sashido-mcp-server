@@ -7,7 +7,7 @@ export function registerLogTools(server: ToolServer, ctx: ToolContext): void {
   // Get Cloud Code Logs
   server.tool(
     'get_logs',
-    "An app's logs: what its cloud code printed (console.log, console.error) and Parse Server's own messages, by level. Use it to follow what a cloud function, trigger or job did.",
+    "An app's logs: what its cloud code wrote with console.info, console.warn and console.error (console.log is not kept), and Parse Server's own messages, by level. Use it to follow what a cloud function, trigger or job did.",
     {
       appObjectId: z.string().describe('The application object ID'),
       level: z
@@ -32,7 +32,7 @@ export function registerLogTools(server: ToolServer, ctx: ToolContext): void {
             content: [
               {
                 type: 'text' as const,
-                text: `📋 No ${args.level || 'info'} logs found.\n\nLogs appear when your cloud code uses console.log(), console.error(), etc.`,
+                text: `📋 No ${args.level || 'info'} logs found.\n\nLogs appear when your cloud code uses console.info(), console.warn() or console.error(); console.log() is not kept.`,
               },
             ],
           };
