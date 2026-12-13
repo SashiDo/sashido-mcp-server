@@ -80,6 +80,12 @@ export interface App {
   dashboardUrl?: string;
 }
 
+/** A request sent to SashiDo support */
+export interface SupportRequestSent {
+  ticketId: string;
+  answerTo: string;
+}
+
 /** An Activity record (the API's audit log) */
 export interface Activity {
   objectId: string;
@@ -517,6 +523,13 @@ export class SashidoClient {
       }
       return clean;
     });
+  }
+
+  // A request to SashiDo support: POST /apps/{id}/support about an app, POST /support about none
+  async contactSupport(appObjectId: string | undefined, body: { kind: string; subject: string; message: string }): Promise<SupportRequestSent> {
+    const path = appObjectId ? `/apps/${encodeURIComponent(appObjectId)}/support` : '/support';
+    const response = await this.client.post<{ data: SupportRequestSent }>(path, body);
+    return response.data.data;
   }
 
   // Create App - POST /apps

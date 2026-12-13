@@ -167,11 +167,16 @@ export function toolServer(
       let finalSchema: ZodRawShapeCompat = schema;
       let call = handler as (args: unknown, extra: unknown) => unknown;
       if (ctx && "appObjectId" in schema) {
-        finalSchema = { ...schema, appObjectId: APP_FIELD };
+        // a tool may take the app or not (contact_support: about an app or none)
+        const optional = Boolean((schema as Record<string, { isOptional?: () => boolean }>).appObjectId?.isOptional?.());
+        finalSchema = { ...schema, appObjectId: optional ? APP_FIELD.optional() : APP_FIELD };
         const inner = call;
         call = async (args: unknown, extra: unknown) => {
-          const input = args as { appObjectId: string };
-          const appObjectId = await ctx.resolveApp(input.appObjectId);
+          const input = args as { appObjectId?: string };
+          if (optional && !input.appObjectId) {
+            return inner({ ...input, appObjectId: undefined }, extra);
+          }
+          const appObjectId = await ctx.resolveApp(input.appObjectId as string);
           return inner({ ...input, appObjectId }, extra);
         };
       }

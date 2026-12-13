@@ -160,7 +160,8 @@ For example: `https://mcp.sashido.io/mcp?read_only=true&apps=AbC123`
 |---|---|
 | `account:read` | List apps, read the Activity (audit log), see an app's infrastructure |
 | `apps:read` | Builds, deployments, engines, health, Parse Server versions |
-| `apps:write` | Create and rename apps, change engines, scale, high availability, Parse Server version |
+| `apps:write` | Create and rename apps (in Europe or North America; other regions are on request, through `contact_support`), change engines, scale, high availability, Parse Server version |
+| `support:write` | Send a request to SashiDo support in your name, after you read it (about an app or none, e.g. a region on request) |
 | `deploy` | Build, deploy and cancel |
 | `env:read` / `env:write` | Environment variables |
 | `settings:read` / `settings:write` | App settings (login methods, multi-factor authentication, email, push, Live Queries, API options) and the custom domain. Secrets can be set, never read |
@@ -172,7 +173,7 @@ A client only sees the tools its token and options allow. The SashiDo API checks
 
 ## Tools
 
-81 tools in these groups (the names are what `features` takes):
+78 tools in these groups (the names are what `features` takes):
 
 | Group | Tools |
 |---|---|
@@ -184,10 +185,10 @@ A client only sees the tools its token and options allow. The SashiDo API checks
 | `engines` | `list_engines`, `set_engine`, `scale_app`, `set_high_availability` |
 | `health` | `check_app_health` |
 | `metrics` | `get_process_metrics`: CPU, memory, event loop lag and restarts over time, what each engine uses against its limits, and what stands out with what to do about it |
+| `support` | `contact_support` |
 | `env` | `list_env_vars`, `set_env_var`, `delete_env_var` |
 | `settings` | `get_app_settings`, `update_app_settings`, `get_custom_domain`, `set_custom_domain`, `remove_custom_domain` |
-| `classes` | `list_classes`, `get_class`, `get_class_permissions`, `create_class`, `add_field`, `update_class_permissions`, `delete_field`, `delete_class`. `list_class_templates`, `create_class_from_template`: the ready-made classes of the Dashboard (Tasks, Deals, Support tickets, Events, Bookings, Content plan) with their field types, a kanban or calendar view, comments, locked to signed-in users |
-| `views` | `list_views`, `save_view`, `update_view`, `delete_view`: saved views of the Data browser (tabs over a class's table): conditions, sorting, hidden columns, rows coloured by rules, shown as a table, a kanban or a calendar; personal or the team's. `list_field_types`, `set_field_type`: how fields are shown for the team, on top of their Parse types (a Select with coloured options, Email, URL, Currency, Rating, Tags, Attachments…). They don't change the app's data |
+| `classes` | `list_classes`, `get_class`, `get_class_permissions`, `create_class`, `add_field`, `update_class_permissions`, `delete_field`, `delete_class` |
 | `types` | `generate_types`: typed classes from the schema for TypeScript, Swift, Kotlin and Dart |
 | `advisor` | `get_app_advice`: security, data, cloud code and runtime checks, each with what to do; `plan_parse_server_upgrade`: what breaks in your cloud code on a newer version, where, and how to fix it |
 | `objects` | `query_objects`, `get_object`, `create_object`, `update_object`, `delete_object` |
@@ -255,7 +256,6 @@ npm run start:stdio     # stdio, with SASHIDO_ACCESS_TOKEN set
 | Variable | Default | |
 |---|---|---|
 | `SASHIDO_API_URL` | `https://api.sashido.io` | |
-| `SASHIDO_DASHBOARD_URL` | `https://dashboard.sashido.io` | Where `dashboardUrl` in `list_apps` and `get_app` points |
 | `SASHIDO_ACCESS_TOKEN` | – | stdio only; over HTTP every request brings its own |
 | `SASHIDO_READ_ONLY`, `SASHIDO_APPS`, `SASHIDO_FEATURES` | – | stdio only: narrow the connection |
 | `HOST` | `127.0.0.1` | `0.0.0.0` in a container |

@@ -9,6 +9,7 @@ import { registerSettingsTools } from './tools/settings/index.js';
 import { registerEngineTools } from './tools/engines/index.js';
 import { registerHealthTools } from './tools/health/index.js';
 import { registerMetricsTools } from './tools/metrics/index.js';
+import { registerSupportTools } from './tools/support/index.js';
 import { registerJobTools } from './tools/jobs/index.js';
 import { registerLogTools } from './tools/logs/index.js';
 import { registerClassTools } from './tools/classes/index.js';
@@ -55,6 +56,7 @@ export const TOOL_GROUPS: Record<string, (server: ToolServer, ctx: ToolContext) 
   engines: registerEngineTools,
   health: registerHealthTools,
   metrics: registerMetricsTools,
+  support: registerSupportTools,
   classes: registerClassTools,
   views: registerViewTools,
   objects: registerObjectTools,

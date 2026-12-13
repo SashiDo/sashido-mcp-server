@@ -12,6 +12,7 @@ export type Scope =
   | "apps:read"
   | "apps:create"
   | "apps:write"
+  | "support:write"
   | "deploy"
   | "code:write"
   | "support:write"
@@ -54,6 +55,8 @@ export const TOOL_POLICY: Record<string, ToolPolicy> = {
   // user narrowed to some apps (the apps option): that is a wish to stay in them.
   create_app: { ...write("apps:create"), allApps: true },
   update_app_name: write("apps:write"),
+  // a request to SashiDo support in the person's name, after their yes; about an app or none
+  contact_support: write("support:write"),
   // builds and deployments
   list_builds: read("apps:read"),
   get_build_log: read("apps:read"),

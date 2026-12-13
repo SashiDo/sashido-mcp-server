@@ -72,7 +72,7 @@ export function registerAppTools(server: ToolServer, ctx: ToolContext): void {
       region: z
         .string()
         .describe(
-          'Region: "eu" (Europe, 1-eu), "us" (North America, 2-us), "jp" (Japan, 1-jp) or "au" (Australia, 1-au)',
+          'Region: "eu" (Europe, 1-eu) or "us" (North America, 2-us). Other regions (South America, Asia, Australia) are a dedicated setup on request: see contact_support',
         ),
       parseServerVersion: z
         .string()
@@ -86,11 +86,11 @@ export function registerAppTools(server: ToolServer, ctx: ToolContext): void {
       const client = new SashidoClient(auth);
 
       // Region mapping: short code -> full format expected by API
+      // the regions a new app can be created in, as in the dashboard; the
+      // others are a dedicated setup on request (the owner, 2026-12-13)
       const regionMap: Record<string, string> = {
         eu: "1-eu",
         us: "2-us",
-        jp: "1-jp",
-        au: "1-au",
       };
 
       // Normalize region: "eu" -> "1-eu", "1-eu" -> "1-eu"
@@ -107,7 +107,11 @@ export function registerAppTools(server: ToolServer, ctx: ToolContext): void {
           content: [
             {
               type: "text" as const,
-              text: `Invalid region "${args.region}". Valid regions are: ${Object.keys(regionMap).join(", ")} (or ${validRegions.join(", ")})`,
+              text: [
+                `Not created: "${args.region}" isn't a region a new app can be created in. New apps run in Europe ("eu") or North America ("us").`,
+                "",
+                "Other regions (South America, Asia, Australia) are available on request as a dedicated setup. Explain that to the person. If they want one, offer to send the request to SashiDo with contact_support (no appObjectId, kind \"other\"): which region, and what the app is for. Show them the text and send only after their yes. Otherwise, suggest the closer of Europe and North America.",
+              ].join("\n"),
             },
           ],
         };

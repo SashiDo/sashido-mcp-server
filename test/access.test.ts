@@ -6,6 +6,7 @@ import { createServer } from "../src/server.js";
 const ALL_SCOPES = [
   "account:read", "apps:read", "apps:write", "deploy", "code:write", "support:write", "env:read",
   "env:write", "settings:read", "settings:write", "logs:read", "data:read", "data:write",
+  "support:write",
 ];
 
 const access = (extra: Partial<Access> = {}): Access => ({
