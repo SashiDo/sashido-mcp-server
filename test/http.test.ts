@@ -28,7 +28,7 @@ beforeAll(async () => {
   api.tokens.set(OTHER, { scopes: ["data:read"], appIds: null });
   api.tokens.set(ALL_APPS, { scopes: ["account:read", "apps:read", "apps:write"], appIds: null });
   api.answers.set("GET /users/info", {
-    data: { user: {}, products: { apps: [{ objectId: "app1", name: "Shop" }, { objectId: "app2", name: "Blog" }] } },
+    data: { user: {}, products: { apps: [{ objectId: "app1", name: "Shop", slug: "shop" }, { objectId: "app2", name: "Blog" }] } },
   });
 
   const { createHttpApp } = await import("../src/transports/http.js");
@@ -139,6 +139,15 @@ describe("stateless", () => {
     const call = api.requests.find((r) => r.path === "/users/info");
     expect(call?.authorization).toBe(`Bearer ${READ_ONLY}`);
     expect(res.headers.get("mcp-session-id")).toBeNull();
+  });
+
+  it("gives each app its address in the Dashboard", async () => {
+    const res = await rpc("tools/call", { name: "list_apps", arguments: {} }, READ_ONLY);
+    const apps = JSON.parse((await res.json()).result.content[0].text);
+    const shop = apps.find((a: { objectId: string }) => a.objectId === "app1");
+    expect(shop.dashboardUrl).toBe("https://dashboard.sashido.io/products/apps/app1-shop");
+    // no slug from the API, no address made up
+    expect(apps.find((a: { objectId: string }) => a.objectId === "app2").dashboardUrl).toBeUndefined();
   });
 
   it("refuses an app outside the token's limit before calling the API", async () => {

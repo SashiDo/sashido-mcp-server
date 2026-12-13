@@ -11,6 +11,8 @@ const list = (value?: string) =>
 
 const envSchema = z.object({
   SASHIDO_API_URL: z.string().url().default("https://api.sashido.io"),
+  // the Dashboard, for links to an app's pages (dashboardUrl in list_apps)
+  SASHIDO_DASHBOARD_URL: z.string().url().default("https://dashboard.sashido.io"),
   // stdio only: the personal access token of the local user. Over HTTP
   // every request brings its own token and nothing else is used.
   SASHIDO_ACCESS_TOKEN: z.string().optional(),
@@ -54,6 +56,7 @@ const env = parseResult.data;
 export const appConfig = {
   sashido: {
     apiUrl: env.SASHIDO_API_URL,
+    dashboardUrl: env.SASHIDO_DASHBOARD_URL.replace(/\/+$/, ""),
   },
   stdio: {
     accessToken: env.SASHIDO_ACCESS_TOKEN,

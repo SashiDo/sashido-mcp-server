@@ -70,6 +70,14 @@ export interface App {
   deployment?: Deployment;
   createdAt: string;
   updatedAt: string;
+  /** The app's part of its Dashboard address (from its name) */
+  slug?: string;
+  /**
+   * The app in the Dashboard. Its pages are under it, e.g.
+   * `${dashboardUrl}/browser/Order`: they are listed in the Dashboard guides
+   * for agents, so only this stable part is given here.
+   */
+  dashboardUrl?: string;
 }
 
 /** An Activity record (the API's audit log) */
@@ -501,7 +509,14 @@ export class SashidoClient {
 
     // Deep sanitize each app to remove ALL sensitive data
     const apps = response.data.data.products.apps;
-    return apps.map(app => this.deepSanitize(app) as App);
+    return apps.map((app) => {
+      const clean = this.deepSanitize(app) as App;
+      // the Dashboard finds an app by "<objectId>-<slug>"
+      if (clean.objectId && clean.slug) {
+        clean.dashboardUrl = `${appConfig.sashido.dashboardUrl}/products/apps/${clean.objectId}-${clean.slug}`;
+      }
+      return clean;
+    });
   }
 
   // Create App - POST /apps

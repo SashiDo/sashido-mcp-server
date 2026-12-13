@@ -255,6 +255,7 @@ npm run start:stdio     # stdio, with SASHIDO_ACCESS_TOKEN set
 | Variable | Default | |
 |---|---|---|
 | `SASHIDO_API_URL` | `https://api.sashido.io` | |
+| `SASHIDO_DASHBOARD_URL` | `https://dashboard.sashido.io` | Where `dashboardUrl` in `list_apps` and `get_app` points |
 | `SASHIDO_ACCESS_TOKEN` | – | stdio only; over HTTP every request brings its own |
 | `SASHIDO_READ_ONLY`, `SASHIDO_APPS`, `SASHIDO_FEATURES` | – | stdio only: narrow the connection |
 | `HOST` | `127.0.0.1` | `0.0.0.0` in a container |

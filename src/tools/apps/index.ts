@@ -7,7 +7,7 @@ export function registerAppTools(server: ToolServer, ctx: ToolContext): void {
   // List Apps
   server.tool(
     "list_apps",
-    "The SashiDo apps this token can reach, each with its objectId and name. Start here: the other tools take an app's objectId.",
+    "The SashiDo apps this token can reach, each with its objectId, name and dashboardUrl (the app in the SashiDo Dashboard: give the person a link to it, or to one of its pages under it, e.g. dashboardUrl + \"/browser/Order\"). Start here: the other tools take an app's objectId.",
     {
     },
     async (args, extra) => {
