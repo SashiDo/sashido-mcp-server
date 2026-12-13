@@ -15,15 +15,20 @@ const CONSTRAINTS = [
   "containsString", "doesNotContainString", "containsNumber", "doesNotContainNumber",
   "containsAny", "doesNotContainAny", "containsAll", "containedIn",
   "keyExists", "keyDne", "keyEq", "keyNeq", "keyGt", "keyGte", "keyLt", "keyLte",
+  "containsText", "withinLast", "olderThan",
 ] as const;
-const COLOR_CONSTRAINTS = ["eq", "neq", "lt", "lte", "gt", "gte", "exists", "dne", "starts", "contains"] as const;
+const COLOR_CONSTRAINTS = [
+  "eq", "neq", "lt", "lte", "gt", "gte", "exists", "dne", "starts", "ends", "contains", "in", "between",
+  "withinLast", "olderThan", "keyExists", "keyDne", "keyEq", "keyNeq", "keyGt", "keyLt",
+] as const;
+const RELATIVE_HELP = "withinLast / olderThan: a time back from now, {\"amount\":7,\"unit\":\"days\"} (units: minutes, hours, days, weeks), so the view stays current";
 const COLORS = ["yellow", "red", "green", "blue", "purple", "gray"] as const;
 
 const FILTERS = z
   .array(
     z.object({
       field: z.string().describe("A column of the class"),
-      constraint: z.enum(CONSTRAINTS).describe("eq/neq: equal or not; lt/lte/gt/gte: numbers; before/after: dates; starts/ends: text; exists/dne: set or not (no compareTo); containedIn/containsAll: compareTo is a JSON array as text, e.g. '[\"a\",\"b\"]'"),
+      constraint: z.enum(CONSTRAINTS).describe(`eq/neq: equal or not; lt/lte/gt/gte: numbers; before/after: dates; starts/ends: text; exists/dne: set or not (no compareTo); containedIn/containsAll: compareTo is a JSON array as text, e.g. '[\"a\",\"b\"]'; containsText: text containing compareTo, capitals ignored; ${RELATIVE_HELP}`),
       compareTo: z
         .unknown()
         .optional()
@@ -38,8 +43,9 @@ const COLOR_RULES = z
   .array(
     z.object({
       field: z.string(),
-      constraint: z.enum(COLOR_CONSTRAINTS),
-      value: z.unknown().optional().describe("What the field is compared with (none for exists/dne)"),
+      key: z.string().optional().describe("For key constraints: the key inside an Object field, e.g. \"method\" of shipping"),
+      constraint: z.enum(COLOR_CONSTRAINTS).describe(`eq/neq/lt/lte/gt/gte; starts/ends/contains: text; in: value is a list, e.g. [\"failed\",\"refunded\"]; between: value [low, high], numbers or dates, both included; ${RELATIVE_HELP}; key*: a key inside an Object field (set key); exists/dne/keyExists/keyDne take no value`),
+      value: z.unknown().optional().describe("What the field is compared with (none for exists/dne/keyExists/keyDne)"),
       color: z.enum(COLORS),
     }),
   )
@@ -71,7 +77,7 @@ function describeView(v: SavedView): string {
     parts.push(`  hides ${v.hidden.join(", ")}`);
   }
   if (v.colors.length) {
-    parts.push(`  colours ${v.colors.map((c) => `${c.field} ${c.constraint}${c.value === undefined ? "" : ` ${JSON.stringify(c.value)}`} → ${c.color}`).join("; ")}`);
+    parts.push(`  colours ${v.colors.map((c) => `${c.field}${c.key ? `.${c.key}` : ""} ${c.constraint}${c.value === undefined ? "" : ` ${JSON.stringify(c.value)}`} → ${c.color}`).join("; ")}`);
   }
   return parts.join("\n");
 }

@@ -10,6 +10,8 @@ export interface ViewFilter {
 }
 
 export interface ViewColorRule {
+  /** For a key constraint: the key inside an Object field */
+  key?: string;
   field: string;
   constraint: string;
   value?: unknown;
