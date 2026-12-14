@@ -280,3 +280,16 @@ export const LOCKED_CLP: Record<string, Record<string, boolean>> = {
   delete: { requiresAuthentication: true },
   addField: {},
 };
+
+// a comments class: nobody but the master key. The comments are the team's
+// own talk and carry who wrote each; the Dashboard reads and writes them
+// with the master key (the same as the Dashboard's lib/classTemplates.js)
+export const MASTER_ONLY_CLP: Record<string, Record<string, boolean>> = {
+  find: {},
+  count: {},
+  get: {},
+  create: {},
+  update: {},
+  delete: {},
+  addField: {},
+};
