@@ -950,12 +950,6 @@ export class SashidoClient {
     }
   }
 
-  // A request to SashiDo support - POST /apps/{id}/support
-  async contactSupport(appObjectId: string, body: { kind: string; subject: string; message: string }): Promise<SupportRequestSent> {
-    const response = await this.client.post<{ data: SupportRequestSent }>(`/apps/${encodeURIComponent(appObjectId)}/support`, body);
-    return response.data.data;
-  }
-
   // What is known about an app - GET /apps/{id}/memory
   async getAppMemory(appObjectId: string): Promise<AppMemory> {
     const response = await this.client.get<{ data: AppMemory }>(`/apps/${encodeURIComponent(appObjectId)}/memory`);

@@ -99,8 +99,6 @@ export const TOOL_POLICY: Record<string, ToolPolicy> = {
   get_process_metrics: read("apps:read"),
   // requests, traffic, database and file storage by day
   get_app_metrics: read("apps:read"),
-  // a request to SashiDo support in the person's name, after their yes
-  contact_support: write("support:write"),
   // environment variables
   list_env_vars: read("env:read"),
   set_env_var: write("env:write"),

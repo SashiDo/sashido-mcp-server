@@ -159,42 +159,50 @@ For example: `https://mcp.sashido.io/mcp?read_only=true&apps=AbC123`
 | Scope | Allows |
 |---|---|
 | `account:read` | List apps, read the Activity (audit log), see an app's infrastructure |
-| `apps:read` | Builds, deployments, engines, health, Parse Server versions |
+| `apps:read` | Builds, deployments, engines, health, Parse Server versions, reading push drafts |
+| `apps:create` | Create apps, and nothing else that changes the bill. A token limited to some apps works in the app it creates |
 | `apps:write` | Create and rename apps (in Europe or North America; other regions are on request, through `contact_support`), change engines, scale, high availability, Parse Server version |
+| `deploy` | Build, deploy and cancel; restart an app's processes in place |
+| `code:write` | Write server code and a website into an app's code draft and load it into the running app, without the app's GitHub repository. Server code can do anything with the app's data |
 | `support:write` | Send a request to SashiDo support in your name, after you read it (about an app or none, e.g. a region on request) |
-| `deploy` | Build, deploy and cancel |
 | `env:read` / `env:write` | Environment variables |
 | `settings:read` / `settings:write` | App settings (login methods, multi-factor authentication, email, push, Live Queries, API options) and the custom domain. Secrets can be set, never read |
 | `logs:read` | Logs |
 | `data:read` | Schema, objects, cloud code, push status, jobs, webhooks, advisor |
-| `data:write` | Change data and schema, call functions, send push, run jobs, webhooks |
+| `data:write` | Change data and schema, call functions, write push drafts and send push, run jobs, webhooks |
 
 A client only sees the tools its token and options allow. The SashiDo API checks the same scopes again on every call.
 
 ## Tools
 
-78 tools in these groups (the names are what `features` takes):
+122 tools in these groups (the names are what `features` takes):
 
 | Group | Tools |
 |---|---|
 | `apps` | `list_apps`, `get_app`, `create_app`, `update_app_name` |
+| `memory` | `get_app_memory`, `remember`, `revise_memory`: what is known about an app across conversations and assistants: the rules its owner agreed to, decisions with their reasons, how it is built. Assistants read it first and keep it true |
+| `requests` | `request_app_access`, `request_secret`, `get_request`: what only the person decides. A token can be made to ask for each app; a secret's value is typed by the person and never passes through the assistant |
 | `audit` | `get_audit_log`: who did what and through which client (dashboard, API, MCP) |
 | `builds` | `list_builds`, `get_build_log`, `trigger_build`, `cancel_build` |
 | `deployments` | `get_deployment_info`, `deploy_app`, `cancel_deployment` |
 | `infrastructure` | `get_app_infrastructure`, `wait_for_deployment`, `list_parse_server_versions`, `change_parse_server_version` |
 | `engines` | `list_engines`, `set_engine`, `scale_app`, `set_high_availability` |
 | `health` | `check_app_health` |
-| `metrics` | `get_process_metrics`: CPU, memory, event loop lag and restarts over time, what each engine uses against its limits, and what stands out with what to do about it |
-| `support` | `contact_support` |
+| `metrics` | `get_process_metrics`: CPU, memory, event loop lag and restarts over time, what each engine uses against its limits, and what stands out with what to do about it; `get_app_metrics`: requests, traffic, database and file storage by day, with the change over the period and the highest day |
+| `support` | `contact_support`: a request to SashiDo support in your name, about an app or none (a region on request, billing), sent only after you read it and say yes (scope `support:write`) |
 | `env` | `list_env_vars`, `set_env_var`, `delete_env_var` |
 | `settings` | `get_app_settings`, `update_app_settings`, `get_custom_domain`, `set_custom_domain`, `remove_custom_domain` |
-| `classes` | `list_classes`, `get_class`, `get_class_permissions`, `create_class`, `add_field`, `update_class_permissions`, `delete_field`, `delete_class` |
+| `classes` | `list_classes`, `get_class`, `get_class_permissions`, `create_class`, `add_field`, `update_class_permissions`, `delete_field`, `delete_class`. `list_class_templates`, `create_class_from_template`: the ready-made classes of the Dashboard (Tasks, Deals, Support tickets, Events, Bookings, Content plan) with their field types, a kanban or calendar view, comments, locked to signed-in users |
+| `views` | `list_views`, `save_view`, `update_view`, `delete_view`: saved views of the Data browser (tabs over a class's table): conditions, sorting, hidden columns, rows coloured by rules, shown as a table, a kanban or a calendar; personal or the team's. `list_field_types`, `set_field_type`: how fields are shown for the team, on top of their Parse types (a Select with coloured options, Email, URL, Currency, Rating, Tags, Attachments…). They don't change the app's data |
+| `dashboards` | `list_dashboards`, `get_dashboard`, `save_dashboard`, `arrange_dashboards`, `delete_dashboard`: the boards of an app (Team › Boards in the Dashboard): what its people asked to watch, as numbers, charts and tables. A change is a draft the person keeps or discards |
 | `types` | `generate_types`: typed classes from the schema for TypeScript, Swift, Kotlin and Dart |
 | `advisor` | `get_app_advice`: security, data, cloud code and runtime checks, each with what to do; `plan_parse_server_upgrade`: what breaks in your cloud code on a newer version, where, and how to fix it |
-| `objects` | `query_objects`, `get_object`, `create_object`, `update_object`, `delete_object` |
+| `objects` | `query_objects`, `get_object`, `create_object`, `create_objects`, `update_object`, `delete_object` |
+| `roles` | `list_roles`, `list_role_members`, `create_role`, `add_user_to_role`, `remove_user_from_role`: who is an admin, who is an editor |
 | `files` | `upload_file`, `upload_file_from_url`*, `upload_file_from_path`* |
 | `cloud-functions` | `call_cloud_function`, `list_cloud_files`, `read_cloud_code` |
-| `push` | `send_push`, `send_push_to_channels`, `get_push_status`, `list_audiences`, `create_audience`, `delete_audience`, `list_available_devices` |
+| `code` | `get_code_status`, `read_code_file`, `write_code_file`, `write_code_from_path`*, `add_package`, `delete_code_file`, `discard_code`, `apply_code`, `test_code`, `publish_code`, `wait_for_code`, `update_code_settings`, `restart_app`: server code (`cloud/`) and a website (`public/`) kept as a draft outside the app's repository, loaded into the running app with the reason and the place when it does not load, and published to the repository as one commit when it is ready |
+| `push` | `draft_push`, `list_push_drafts`, `get_push_draft`, `update_push_draft`, `discard_push_draft`: the assistant writes a push, you review it in the Dashboard (Push Notifications › Send New Push) and send it; `send_push`, `send_push_to_channels` (held for you as a draft unless you turned that off for the app), `get_push_status`, `list_audiences`, `create_audience`, `delete_audience`, `list_available_devices` |
 | `jobs` | `list_available_jobs`, `list_scheduled_jobs`, `get_job_status`, `schedule_job`, `run_job`, `delete_job` |
 | `logs` | `get_logs`, `get_error_logs` |
 | `webhooks` | `list_/get_/create_/update_/delete_function_webhook`, `list_/get_/create_/update_/delete_trigger_webhook` |
@@ -256,6 +264,7 @@ npm run start:stdio     # stdio, with SASHIDO_ACCESS_TOKEN set
 | Variable | Default | |
 |---|---|---|
 | `SASHIDO_API_URL` | `https://api.sashido.io` | |
+| `SASHIDO_DASHBOARD_URL` | `https://dashboard.sashido.io` | Where `dashboardUrl` in `list_apps` and `get_app` points |
 | `SASHIDO_ACCESS_TOKEN` | – | stdio only; over HTTP every request brings its own |
 | `SASHIDO_READ_ONLY`, `SASHIDO_APPS`, `SASHIDO_FEATURES` | – | stdio only: narrow the connection |
 | `HOST` | `127.0.0.1` | `0.0.0.0` in a container |
