@@ -175,6 +175,10 @@ export function registerClassTools(server: ToolServer, ctx: ToolContext): void {
 
       const parseClient = await getParseClient(args, extra);
       await parseClient.deleteClass(args.className);
+      // how its fields were shown, and what the app's server checked for
+      // them, go with the class: one made later under the same name starts
+      // plain. The class is gone either way, so this never fails the call.
+      await ctx.sashido().forgetClassFieldSettings(args.appObjectId, args.className).catch(() => undefined);
 
       return {
         content: [
@@ -261,6 +265,8 @@ export function registerClassTools(server: ToolServer, ctx: ToolContext): void {
 
       const parseClient = await getParseClient(args, extra);
       await parseClient.deleteField(args.className, args.fieldName);
+      // the same for one field
+      await ctx.sashido().forgetFieldSetting(args.appObjectId, args.className, args.fieldName).catch(() => undefined);
 
       return {
         content: [

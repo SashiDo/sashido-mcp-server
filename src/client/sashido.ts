@@ -780,6 +780,15 @@ export class SashidoClient {
     return response.data.data;
   }
 
+  // After a field or a class was deleted: how it was shown, and what the app's server checked for it
+  async forgetFieldSetting(appObjectId: string, className: string, field: string): Promise<void> {
+    await this.client.delete(`/apps/${encodeURIComponent(appObjectId)}/fields/${encodeURIComponent(className)}/${encodeURIComponent(field)}`);
+  }
+
+  async forgetClassFieldSettings(appObjectId: string, className: string): Promise<void> {
+    await this.client.delete(`/apps/${encodeURIComponent(appObjectId)}/fields/${encodeURIComponent(className)}`);
+  }
+
   // Custom domain - GET/PUT/DELETE /apps/{appObjectId}/domain
   async getCustomDomain(appObjectId: string): Promise<CustomDomain> {
     const response = await this.client.get<{ data: CustomDomain }>(`/apps/${encodeURIComponent(appObjectId)}/domain`);
