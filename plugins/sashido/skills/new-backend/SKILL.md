@@ -19,6 +19,8 @@ Ask only what you can't work out, at most two or three questions, in their words
 - **Where most of the users are**: Europe, North America, Japan or Australia. It decides where the backend runs and can't be changed later by you.
 - Anything about access you would otherwise guess: "can someone a note is shared with edit it, or only read it?"
 
+If what they describe is a task list, a sales pipeline, a support desk, events, bookings or a content calendar, there is a ready-made class for it (`list_class_templates`): the same as the Dashboard's, with its fields, a coloured status, a team view that opens as a kanban or a calendar, comments, locked to signed-in users. Offer it in the plan ("a **Support tickets** class, ready as a kanban") and make it with `create_class_from_template`; adapt it after with `add_field` if they need more. Example rows only if they want to try it.
+
 ## 2. Show the plan and wait for "yes"
 
 In plain words, no table of types:

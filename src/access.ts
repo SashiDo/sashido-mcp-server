@@ -124,6 +124,8 @@ export const TOOL_POLICY: Record<string, ToolPolicy> = {
   get_class: read("data:read"),
   get_class_permissions: read("data:read"),
   create_class: write("data:write"),
+  list_class_templates: read("apps:read"),
+  create_class_from_template: write("data:write"),
   add_field: write("data:write"),
   update_class_permissions: write("data:write"),
   delete_field: destructive("data:write"),

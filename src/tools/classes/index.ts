@@ -1,6 +1,7 @@
 import { ToolContext, ToolServer } from '../../context.js';
 import { z } from 'zod';
 import type { ParseSchema } from '../../client/parse.js';
+import { registerTemplateTools } from './templates.js';
 
 // every class has these; listing them for each one only costs the reader
 const EVERYWHERE = ['objectId', 'createdAt', 'updatedAt', 'ACL'];
@@ -49,6 +50,7 @@ const ACCESS_WORDS: Record<string, string> = {
 };
 
 export function registerClassTools(server: ToolServer, ctx: ToolContext): void {
+  registerTemplateTools(server, ctx);
   const getParseClient = async (args: { appObjectId: string }, _extra?: unknown) =>
     ctx.parse(args.appObjectId);
   // List Classes

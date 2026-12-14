@@ -53,6 +53,16 @@ beforeAll(async () => {
     data: { className: "Task", field: "status", setting: { className: "Task", field: "status", showAs: "select", options: [{ value: "to do", color: "gray" }, { value: "done", color: "green" }] } },
   });
   api.answers.set("PUT /apps/app1/fields/Task/notes", { data: { className: "Task", field: "notes", setting: null } });
+  // an app with only Parse's own classes, for a ready-made class
+  api.answers.set("GET /apps/app1/parse/schemas", { results: [{ className: "_User", fields: {} }, { className: "Task", fields: {} }] });
+  api.answers.set("POST /apps/app1/parse/schemas/Ticket", { className: "Ticket", fields: {} });
+  api.answers.set("PUT /apps/app1/parse/schemas/Ticket", { className: "Ticket", fields: {} });
+  api.answers.set("POST /apps/app1/parse/schemas/TicketComment", { className: "TicketComment", fields: {} });
+  api.answers.set("PUT /apps/app1/parse/schemas/TicketComment", { className: "TicketComment", fields: {} });
+  for (const f of ["status", "priority", "customerEmail"]) {
+    api.answers.set(`PUT /apps/app1/fields/Ticket/${f}`, { data: { className: "Ticket", field: f, setting: { className: "Ticket", field: f, showAs: "select" } } });
+  }
+  api.answers.set("POST /apps/app1/parse/classes/Ticket", { objectId: "t1", createdAt: "2026-12-14T00:00:00.000Z" });
   api.answers.set(
     "PATCH /apps/app1/views/v2",
     new ErrorAnswer(403, { code: 330, message: "This team view was made by someone else: only they, or the app's owner, can change or delete it. Save your own copy instead." }),
@@ -207,5 +217,38 @@ describe("field type tools", () => {
   it("refuses a colour that isn't one", async () => {
     const r = await call("set_field_type", { appObjectId: "app1", className: "Task", field: "status", showAs: "select", options: [{ value: "a", color: "pink" }] });
     expect(r.isError).toBe(true);
+  });
+});
+
+describe("ready-made class tools", () => {
+  it("lists the six, the same as the Dashboard's", async () => {
+    const r = await call("list_class_templates", {}, READER);
+    const t = r.content[0].text;
+    for (const name of ["Task (Tasks)", "Deal (Deals)", "Ticket (Support tickets)", "Event (Events)", "Booking (Bookings)", "Post (Content plan)"]) {
+      expect(t).toContain(name);
+    }
+    expect(await toolNames(READER)).not.toContain("create_class_from_template");
+  });
+
+  it("makes Support tickets: the class, locked, comments, field types, the team view, examples", async () => {
+    const r = await call("create_class_from_template", { appObjectId: "app1", template: "Ticket", examples: true });
+    expect(r.isError).toBeFalsy();
+    const t = r.content[0].text;
+    expect(t).toContain("Made Support tickets");
+    expect(t).toContain("locked to signed-in users");
+    expect(t).toContain("comments in TicketComment");
+    const created = lastRequest("POST", "/apps/app1/parse/schemas/Ticket");
+    expect(Object.keys((created?.body as { fields: object }).fields)).toEqual(["subject", "status", "priority", "customerEmail", "assignee"]);
+    const lock = api.requests.find((q) => q.method === "PUT" && q.path === "/apps/app1/parse/schemas/Ticket");
+    expect((lock?.body as { classLevelPermissions: Record<string, unknown> }).classLevelPermissions.find).toEqual({ requiresAuthentication: true });
+    expect(lastRequest("PUT", "/apps/app1/fields/Ticket/status")?.body).toMatchObject({ showAs: "select" });
+    expect(lastRequest("POST", "/apps/app1/views")?.body).toMatchObject({ className: "Ticket", name: "Support queue", visibility: "team", layout: { type: "kanban", groupBy: "status" } });
+    expect(api.requests.filter((q) => q.method === "POST" && q.path === "/apps/app1/parse/classes/Ticket").length).toBe(4);
+  });
+
+  it("refuses when the app has a class with that name", async () => {
+    const r = await call("create_class_from_template", { appObjectId: "app1", template: "Task" });
+    expect(r.isError).toBe(true);
+    expect(r.content[0].text).toContain("already has a class Task");
   });
 });
