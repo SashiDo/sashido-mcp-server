@@ -40,7 +40,21 @@ Indexes are made with the tools, not in code:
 - One index for one query you have seen in the code, on a class that is large or will be. Never one "just in case": each makes every write to the class slower and takes storage.
 - A new or small class gets its `createdAt` index by itself when it is opened in the Dashboard.
 - These read every row whatever index there is: a search inside text (`matches`, `contains`), `endsWith`, `notEqualTo`. Change the query before adding an index for them.
-- Do not add an index with `Parse.Schema.addIndex` in a job: Parse Server cannot make one on `createdAt` or `updatedAt` that way, and a build started from the app's code runs outside the platform's queue.
+- **Leave a trace in the code.** An index made with a tool is not in the repository, so write it down there in the same change: add it to `cloud/indexes.json`, the record of how the database got its shape. Whoever sets the app up again (another environment, a copy for testing) makes the indexes from that file with `create_index`.
+
+```json
+[
+  {
+    "class": "Order",
+    "fields": [{ "field": "customer" }, { "field": "createdAt", "order": "desc" }],
+    "for": "The orders screen lists a customer's orders newest first (cloud/orders.js)",
+    "added": "2026-12-14"
+  }
+]
+```
+
+  Take an index out of the file when it is removed. If `list_indexes` and the file disagree, say so to the person instead of fixing either quietly.
+- Do not add an index with `Parse.Schema.addIndex` in a job: Parse Server cannot make one on `createdAt` or `updatedAt` that way, and a build started from the app's code runs outside the platform's queue, at once, on a database the app shares with others. The file above keeps the trace a migration would; the tool does the build safely.
 - A change of data (a backfill of a new field, a rename) is still a migration: a job kept in the code, named by date and purpose, that goes through the records with `each` in batches, logs how many it changed, and does no harm when run twice. Start it with `run_job` when the app is quiet, and tell the person first.
 
 ## In the summary
