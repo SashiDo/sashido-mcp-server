@@ -29,31 +29,19 @@ Part of the `server-code` skill. Details for the app's version: <https://www.sas
 
 An index makes a query on a field fast and makes every write a little slower. Add one for a field the app filters or sorts by on a class that is large or will be; for two fields used together, one index on both, the equality field first.
 
-There is no tool that adds an index. Write it as a migration: a job that changes the schema, kept in the code, run once.
+Indexes are made with the tools, not in code:
 
-```js
-// cloud/migrations/2026-12-03-order-indexes.js
-Parse.Cloud.job("migrate_2026_12_03_order_indexes", async () => {
-  console.info("migration order indexes: started");
-  const schema = new Parse.Schema("Order");
-  schema.addIndex("customer_status", { _p_customer: 1, status: 1 });
-  try {
-    await schema.update({ useMasterKey: true });
-    console.info("migration order indexes: done");
-  } catch (e) {
-    // a second run: the server answers "Index customer_status exists, cannot update."
-    if (!/exists/.test(e.message)) throw e;
-    console.info("migration order indexes: already there");
-  }
-});
-```
+1. `list_indexes` shows what a class has and how many rows. An index that begins with the same fields already serves the query.
+2. `check_index` says what a new one would do and builds nothing: how long the build takes, how much storage, and what a sample of the rows says of the field. A field with two or three values narrows little on its own; put the field the query sorts by after it.
+3. `create_index` asks for it, with the query it is for as the reason. In most apps the person agrees first in the SashiDo Dashboard: say what you asked for and why, and go on with other work. Builds run one at a time for an app and for its database, in the background; a very large class waits for SashiDo's team.
 
-- A pointer field is stored with the prefix `_p_` (`_p_customer`); other fields by their name.
-- Running it twice must do no harm, as above.
-- A job runs in the app's background process, not in the one that answers requests: start it with `run_job`, not by calling an address of the app.
-- Building an index on a large class takes time and load: run it with `run_job` when the app is quiet, and tell the person before you do. `get_job_status` says how it went.
-- Require the migration from `cloud/main.js`, keep the file after it ran, and name it by date and purpose: it is the record of how the database got its shape.
-- The same pattern serves any change of data: a backfill of a new field, a rename. A migration that changes records goes through them with `each`, in batches, and logs how many it changed.
+- The fields go in the order the query uses them: first what it filters by with equals, last what it sorts by. A list of a customer's orders, newest first, needs `customer`, then `createdAt` descending.
+- Give the fields by their names in the class (`customer`, `createdAt`), not the database's own (`_p_customer`, `_created_at`).
+- One index for one query you have seen in the code, on a class that is large or will be. Never one "just in case": each makes every write to the class slower and takes storage.
+- A new or small class gets its `createdAt` index by itself when it is opened in the Dashboard.
+- These read every row whatever index there is: a search inside text (`matches`, `contains`), `endsWith`, `notEqualTo`. Change the query before adding an index for them.
+- Do not add an index with `Parse.Schema.addIndex` in a job: Parse Server cannot make one on `createdAt` or `updatedAt` that way, and a build started from the app's code runs outside the platform's queue.
+- A change of data (a backfill of a new field, a rename) is still a migration: a job kept in the code, named by date and purpose, that goes through the records with `each` in batches, logs how many it changed, and does no harm when run twice. Start it with `run_job` when the app is quiet, and tell the person first.
 
 ## In the summary
 

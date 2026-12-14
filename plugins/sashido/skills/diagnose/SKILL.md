@@ -36,7 +36,7 @@ Typical pictures:
 | Restarts with no memory growth | A crash: the error log has the stack |
 | Nothing changed on our side, errors on calls to another service | That service, or its key in the environment variables |
 | Requests a day grew steadily, CPU with them | Load: more engines or a bigger one, after checking for one heavy query |
-| Objects and index size grew, queries got slower, requests did not | A query without an index for its filter: `get_app_advice` names it |
+| Objects and index size grew, queries got slower, requests did not | A query without an index for its filter: `get_app_advice` names it; `list_indexes` shows what the class has, `check_index` what a new one would do, `create_index` asks for it |
 
 No change near the start is also a finding: say it, and look at load and data growth with `get_app_metrics`: requests that doubled, or a database that grew past what its indexes cover, explain a slowdown that no deployment does.
 
