@@ -2,7 +2,7 @@ import axios, { AxiosInstance, AxiosError } from 'axios';
 import { appConfig } from '../config.js';
 import { auditHeaders } from '../audit.js';
 import { AppSettingsView, CustomDomain, SettingsPatch, SettingsUpdate } from './settings.js';
-import { FieldSetting, FieldSettingInput, SavedView, ViewInput, ViewsList } from './views.js';
+import { FieldSetting, FieldSettingInput, FieldSettingSaved, SavedView, ViewInput, ViewsList } from './views.js';
 import { ClassIndexes, IndexCheck, IndexCreated, IndexFieldInput } from './indexes.js';
 import { ProcessMetrics, ProcessMetricsRange } from './metrics.js';
 import { CodeDraft, CodeOperation, DraftChange, DraftFile, RepositoryFile, DraftSettings } from './code.js';
@@ -749,8 +749,8 @@ export class SashidoClient {
     return response.data.data;
   }
 
-  async setFieldSetting(appObjectId: string, className: string, field: string, setting: FieldSettingInput): Promise<{ setting: FieldSetting | null }> {
-    const response = await this.client.put<{ data: { setting: FieldSetting | null } }>(
+  async setFieldSetting(appObjectId: string, className: string, field: string, setting: FieldSettingInput): Promise<FieldSettingSaved> {
+    const response = await this.client.put<{ data: FieldSettingSaved }>(
       `/apps/${encodeURIComponent(appObjectId)}/fields/${encodeURIComponent(className)}/${encodeURIComponent(field)}`,
       setting,
     );

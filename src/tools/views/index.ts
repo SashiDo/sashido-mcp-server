@@ -183,7 +183,7 @@ export function registerViewTools(server: ToolServer, ctx: ToolContext): void {
 
   server.tool(
     "set_field_type",
-    "Show a field of a class another way in the Data browser, for the whole team: status as a Select with coloured options, an email column as Email, a price as Currency, a score as a Rating, a list of files as Attachments. Use it when the person wants their data to read and edit like Airtable or monday (a status with colours, stars, money). The data and its Parse type don't change: the app and its SDKs see the same values. A Select's options are also a kanban's columns, in their order. Check the class's columns first (get_class): text fields take select/email/url/phone/longText, numbers currency/percent/rating, arrays multiSelect/attachments. showAs \"default\" goes back to the plain type. Whether the app's own server also refuses other values (the field's \"Refuse other values\" switch) is the person's to turn on, in the Dashboard: it can make the app's writes fail, so it is not set here. A field that has it on is changed by the person too: tell them what to change and why, e.g. a new option your code needs.",
+    "Show a field of a class another way in the Data browser, for the whole team: status as a Select with coloured options, an email column as Email, a price as Currency, a score as a Rating, a list of files as Attachments. Use it when the person wants their data to read and edit like Airtable or monday (a status with colours, stars, money). The data and its Parse type don't change: the app and its SDKs see the same values. A Select's options are also a kanban's columns, in their order. Check the class's columns first (get_class): text fields take select/email/url/phone/longText, numbers currency/percent/rating, arrays multiSelect/attachments. showAs \"default\" goes back to the plain type. enforce: true asks for more than how it looks: the app's own Parse Server then refuses a value that does not fit, whoever writes it (code, REST, the master key). Ask for it only after you read what the app's code writes to that field, and say why. In most apps nothing changes until the person agrees in the Dashboard (the answer gives a request to follow with get_request); a field that already has it on is changed the same way.",
     {
       appObjectId: z.string().describe("The application object ID"),
       className: z.string().describe("The class, e.g. Task"),
@@ -200,6 +200,8 @@ export function registerViewTools(server: ToolServer, ctx: ToolContext): void {
       currency: z.string().regex(/^[A-Z]{3}$/).optional().describe("currency: ISO code, e.g. EUR (default) or USD"),
       scale: z.union([z.literal(1), z.literal(100)]).optional().describe("percent: 100 when 64 means 64% (default), 1 when 0.64 means 64%"),
       max: z.number().int().min(3).max(10).optional().describe("rating: the number of stars, 3 to 10 (default 5)"),
+      enforce: z.boolean().optional().describe("true: the app's own server refuses a value that does not fit (select, multiSelect, email, url, phone, rating only). It can make the app's writes fail, so check the code first; in most apps it waits for the person"),
+      why: z.string().max(300).optional().describe("With enforce: why the server should check it, in a sentence the person will read, e.g. \"The checkout writes only new and paid (cloud/orders.js)\""),
     },
     async (args) => {
       const { appObjectId, className, field, ...setting } = args;
@@ -207,10 +209,16 @@ export function registerViewTools(server: ToolServer, ctx: ToolContext): void {
         return text("Error: a Select needs its options, in order, e.g. [{\"value\":\"to do\",\"color\":\"gray\"}]. query_objects shows the values the rows have.");
       }
       const result = await ctx.sashido().setFieldSetting(appObjectId, className, field, defined(setting) as never);
+      if (result.asked) {
+        return text(`Nothing changed: what the app's server takes for ${className}.${field} is the person's to agree to. ${result.asked.next}\nRequest: ${result.asked.requestId} (get_request).`);
+      }
+      if (result.server && !result.server.applied) {
+        return text(`Saved, but the app's server does not check ${className}.${field} yet: its database could not be written just now. It is tried again by itself in a few minutes; tell the person.`);
+      }
       if (!result.setting) {
         return text(`${className}.${field} is shown as its plain type again. The data didn't change.`);
       }
-      return text(`Done: ${describeField(result.setting)}. The team sees it so in the Data browser; the data and its type didn't change.`);
+      return text(`Done: ${describeField(result.setting)}. The team sees it so in the Data browser; the data and its type didn't change.${result.setting.enforce ? " The app's server checks it within a few minutes: code that writes this field must use only what it takes." : ""}`);
     },
   );
 }

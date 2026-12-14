@@ -94,4 +94,16 @@ export interface FieldSettingInput {
   currency?: string;
   scale?: number;
   max?: number;
+  /** The app's own server refuses a value that does not fit */
+  enforce?: boolean;
+  /** Why the server should check it, for the person who agrees */
+  why?: string;
+}
+
+export interface FieldSettingSaved {
+  setting: FieldSetting | null;
+  /** Nothing changed: the request that waits for the person */
+  asked?: { requestId: string; next: string };
+  /** How the copy of the rules in the app's database stands */
+  server?: { rules: number; version: number; applied: boolean; error?: string };
 }

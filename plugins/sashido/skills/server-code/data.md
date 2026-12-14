@@ -34,7 +34,7 @@ The person can make the app's own server refuse values that do not fit a field: 
 - The check sees every write: the SDKs, REST, cloud code with the master key, a webhook, a job. `useMasterKey` does not pass it.
 - An empty value is always taken; a rule does not make a field required.
 - If the code needs a value the field does not take (a new status), ask the person to add the option in the Dashboard. It works at once in the app, without a deploy.
-- You cannot switch a rule on or change a field that has one: it is the person's decision. Before they switch one on, check what the code writes to that field and tell them.
+- Switching a rule on (`set_field_type` with `enforce: true`), or changing a field that has one, is the person's decision: in most apps your request waits for them under Coding with AI, Needs you. Before you ask, read what the code writes to that field, fix any value that would not fit, and give the reason in `why`. Until they agree, nothing changes.
 
 ## Indexes
 
