@@ -25,6 +25,17 @@ Part of the `server-code` skill. Details for the app's version: <https://www.sas
 - A new kind of record is a new class, and a class is made with `create_class` before any code saves into it: closed to clients (`serverOnly`) when only the server uses it. A class that came into being because code saved into it is open to anyone who has the app's public keys (rule 8 in `SKILL.md`).
 - What the server keeps for itself does not go into a class that clients read. A code, a token or a note for support on a record the client may fetch is readable by that client: keep it in a `serverOnly` class that points to the record, or hide the field with protected fields.
 
+## Fields the server checks
+
+The person can make the app's own server refuse values that do not fit a field: a status that takes only its options, an email that must look like one, a rating from 1 to 5. `list_field_types` marks those fields "the server refuses other values".
+
+- Read `list_field_types` for a class before you write code that saves to it. Write a Select's value exactly as its option is spelled (`"paid"`, not `"Paid"`).
+- A save that breaks a rule fails with error 142 and a message that names the field and what it takes. When a save is refused, look there first: fix the value in the code, do not look for a way around the rule.
+- The check sees every write: the SDKs, REST, cloud code with the master key, a webhook, a job. `useMasterKey` does not pass it.
+- An empty value is always taken; a rule does not make a field required.
+- If the code needs a value the field does not take (a new status), ask the person to add the option in the Dashboard. It works at once in the app, without a deploy.
+- You cannot switch a rule on or change a field that has one: it is the person's decision. Before they switch one on, check what the code writes to that field and tell them.
+
 ## Indexes
 
 An index makes a query on a field fast and makes every write a little slower. Add one for a field the app filters or sorts by on a class that is large or will be; for two fields used together, one index on both, the equality field first.

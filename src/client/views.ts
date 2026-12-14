@@ -82,6 +82,8 @@ export interface FieldSetting {
   currency?: string;
   scale?: number;
   max?: number;
+  /** The app's own server refuses a value that does not fit, whoever writes it */
+  enforce?: boolean;
   by?: { name?: string; tokenName?: string; client?: string };
 }
 

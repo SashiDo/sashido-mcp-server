@@ -167,7 +167,7 @@ export function registerViewTools(server: ToolServer, ctx: ToolContext): void {
 
   server.tool(
     "list_field_types",
-    "How the fields of an app's classes are shown in the Data browser, on top of their Parse types: a text field as a Select (options with colours), Email, URL, Phone or Long text; a number as Currency, Percent or a Rating; a list as Tags or Attachments. Fields not listed are shown as their plain type. Parse and the app always see the plain type.",
+    "How the fields of an app's classes are shown in the Data browser, on top of their Parse types: a text field as a Select (options with colours), Email, URL, Phone or Long text; a number as Currency, Percent or a Rating; a list as Tags or Attachments. Fields not listed are shown as their plain type. Parse and the app always see the plain type. A field marked \"the server refuses other values\" is checked by the app's own Parse Server on every write, whoever makes it: code that writes it must use only the values listed (a Select's options exactly as spelled, an email that looks like one, a rating from 1 to its maximum). A save that breaks it fails with error 142 and a message that names the field and what it takes. Read this before writing code that saves to a class, and when a save is refused.",
     {
       appObjectId: z.string().describe("The application object ID"),
       className: z.string().optional().describe("Only the fields of this class"),
@@ -183,7 +183,7 @@ export function registerViewTools(server: ToolServer, ctx: ToolContext): void {
 
   server.tool(
     "set_field_type",
-    "Show a field of a class another way in the Data browser, for the whole team: status as a Select with coloured options, an email column as Email, a price as Currency, a score as a Rating, a list of files as Attachments. Use it when the person wants their data to read and edit like Airtable or monday (a status with colours, stars, money). The data and its Parse type don't change: the app and its SDKs see the same values. A Select's options are also a kanban's columns, in their order. Check the class's columns first (get_class): text fields take select/email/url/phone/longText, numbers currency/percent/rating, arrays multiSelect/attachments. showAs \"default\" goes back to the plain type.",
+    "Show a field of a class another way in the Data browser, for the whole team: status as a Select with coloured options, an email column as Email, a price as Currency, a score as a Rating, a list of files as Attachments. Use it when the person wants their data to read and edit like Airtable or monday (a status with colours, stars, money). The data and its Parse type don't change: the app and its SDKs see the same values. A Select's options are also a kanban's columns, in their order. Check the class's columns first (get_class): text fields take select/email/url/phone/longText, numbers currency/percent/rating, arrays multiSelect/attachments. showAs \"default\" goes back to the plain type. Whether the app's own server also refuses other values (the field's \"Refuse other values\" switch) is the person's to turn on, in the Dashboard: it can make the app's writes fail, so it is not set here. A field that has it on is changed by the person too: tell them what to change and why, e.g. a new option your code needs.",
     {
       appObjectId: z.string().describe("The application object ID"),
       className: z.string().describe("The class, e.g. Task"),
@@ -231,5 +231,5 @@ function describeField(f: FieldSetting): string {
   } else if (f.showAs === "rating") {
     extra = ` of ${f.max || 5} stars`;
   }
-  return `${f.className}.${f.field} as ${what[f.showAs] || f.showAs}${extra}`;
+  return `${f.className}.${f.field} as ${what[f.showAs] || f.showAs}${extra}${f.enforce ? " · the server refuses other values" : ""}`;
 }
