@@ -110,6 +110,8 @@ export const TOOL_POLICY: Record<string, ToolPolicy> = {
   save_view: write("data:write"),
   update_view: write("data:write"),
   delete_view: destructive("data:write"),
+  list_field_types: read("apps:read"),
+  set_field_type: write("data:write"),
   get_custom_domain: read("settings:read"),
   set_custom_domain: write("settings:write"),
   remove_custom_domain: destructive("settings:write"),

@@ -43,6 +43,16 @@ beforeAll(async () => {
   api.answers.set("POST /apps/app1/views", { data: SAVED });
   api.answers.set("PATCH /apps/app1/views/v1", { data: { ...SAVED, name: "Unpaid" } });
   api.answers.set("DELETE /apps/app1/views/v1", { data: { id: "v1", deleted: true } });
+  api.answers.set("GET /apps/app1/fields", {
+    data: { fields: [
+      { className: "Task", field: "status", showAs: "select", options: [{ value: "to do", color: "gray" }, { value: "done", color: "green" }] },
+      { className: "Task", field: "budget", showAs: "currency", currency: "USD" },
+    ] },
+  });
+  api.answers.set("PUT /apps/app1/fields/Task/status", {
+    data: { className: "Task", field: "status", setting: { className: "Task", field: "status", showAs: "select", options: [{ value: "to do", color: "gray" }, { value: "done", color: "green" }] } },
+  });
+  api.answers.set("PUT /apps/app1/fields/Task/notes", { data: { className: "Task", field: "notes", setting: null } });
   api.answers.set(
     "PATCH /apps/app1/views/v2",
     new ErrorAnswer(403, { code: 330, message: "This team view was made by someone else: only they, or the app's owner, can change or delete it. Save your own copy instead." }),
@@ -155,5 +165,47 @@ describe("views tools", () => {
     const r = await call("delete_view", { appObjectId: "app1", viewId: "v1" });
     expect(r.content[0].text).toContain("Deleted");
     expect(lastRequest("DELETE", "/apps/app1/views/v1")).toBeTruthy();
+  });
+});
+
+describe("field type tools", () => {
+  it("a reader lists field types and can't set them", async () => {
+    const reader = await toolNames(READER);
+    expect(reader).toContain("list_field_types");
+    expect(reader).not.toContain("set_field_type");
+    expect(await toolNames(WRITER)).toContain("set_field_type");
+  });
+
+  it("lists how fields are shown, in words", async () => {
+    const r = await call("list_field_types", { appObjectId: "app1", className: "Task" }, READER);
+    const t = r.content[0].text;
+    expect(t).toContain("Task.status as Select: to do (gray), done (green)");
+    expect(t).toContain("Task.budget as Currency in USD");
+  });
+
+  it("sets a Select with only what was given", async () => {
+    const r = await call("set_field_type", {
+      appObjectId: "app1", className: "Task", field: "status", showAs: "select",
+      options: [{ value: "to do", color: "gray" }, { value: "done", color: "green" }],
+    });
+    expect(r.isError).toBeFalsy();
+    expect(r.content[0].text).toContain("Done: Task.status as Select");
+    expect(lastRequest("PUT", "/apps/app1/fields/Task/status")?.body).toEqual({
+      showAs: "select", options: [{ value: "to do", color: "gray" }, { value: "done", color: "green" }],
+    });
+  });
+
+  it("asks for a Select's options before calling the API, and goes back to the plain type", async () => {
+    const before = api.requests.filter((q) => q.method === "PUT").length;
+    const r = await call("set_field_type", { appObjectId: "app1", className: "Task", field: "status", showAs: "select" });
+    expect(r.content[0].text).toContain("needs its options");
+    expect(api.requests.filter((q) => q.method === "PUT").length).toBe(before);
+    const back = await call("set_field_type", { appObjectId: "app1", className: "Task", field: "notes", showAs: "default" });
+    expect(back.content[0].text).toContain("plain type again");
+  });
+
+  it("refuses a colour that isn't one", async () => {
+    const r = await call("set_field_type", { appObjectId: "app1", className: "Task", field: "status", showAs: "select", options: [{ value: "a", color: "pink" }] });
+    expect(r.isError).toBe(true);
   });
 });

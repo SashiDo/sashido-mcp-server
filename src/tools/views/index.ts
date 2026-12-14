@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ToolContext, ToolServer } from "../../context.js";
-import { SavedView, ViewInput } from "../../client/views.js";
+import { FieldSetting, SavedView, ViewInput } from "../../client/views.js";
 
 // Saved views of the Data browser: the tabs over a class's table in the
 // dashboard. A view says which rows are shown (conditions), the sorting, the
@@ -164,4 +164,72 @@ export function registerViewTools(server: ToolServer, ctx: ToolContext): void {
       return text("Deleted. The rows are as they were.");
     },
   );
+
+  server.tool(
+    "list_field_types",
+    "How the fields of an app's classes are shown in the Data browser, on top of their Parse types: a text field as a Select (options with colours), Email, URL, Phone or Long text; a number as Currency, Percent or a Rating; a list as Tags or Attachments. Fields not listed are shown as their plain type. Parse and the app always see the plain type.",
+    {
+      appObjectId: z.string().describe("The application object ID"),
+      className: z.string().optional().describe("Only the fields of this class"),
+    },
+    async (args) => {
+      const { fields } = await ctx.sashido().listFieldSettings(args.appObjectId, args.className);
+      if (!fields.length) {
+        return text(`Every field${args.className ? ` of ${args.className}` : ""} is shown as its plain type. set_field_type changes that.`);
+      }
+      return text(fields.map(describeField).join("\n"));
+    },
+  );
+
+  server.tool(
+    "set_field_type",
+    "Show a field of a class another way in the Data browser, for the whole team: status as a Select with coloured options, an email column as Email, a price as Currency, a score as a Rating, a list of files as Attachments. Use it when the person wants their data to read and edit like Airtable or monday (a status with colours, stars, money). The data and its Parse type don't change: the app and its SDKs see the same values. A Select's options are also a kanban's columns, in their order. Check the class's columns first (get_class): text fields take select/email/url/phone/longText, numbers currency/percent/rating, arrays multiSelect/attachments. showAs \"default\" goes back to the plain type.",
+    {
+      appObjectId: z.string().describe("The application object ID"),
+      className: z.string().describe("The class, e.g. Task"),
+      field: z.string().describe("The field, e.g. status"),
+      showAs: z
+        .enum(["select", "email", "url", "phone", "longText", "multiSelect", "attachments", "currency", "percent", "rating", "default"])
+        .describe("How to show it; default: as its plain type again"),
+      options: z
+        .array(z.object({ value: z.string().min(1).max(100), color: z.enum(COLORS).optional() }))
+        .min(1)
+        .max(100)
+        .optional()
+        .describe("select, multiSelect: the allowed values in order (a kanban's columns), each with a colour, e.g. [{\"value\":\"to do\",\"color\":\"gray\"},{\"value\":\"done\",\"color\":\"green\"}]. Values the rows already have that aren't options stay, shown in grey"),
+      currency: z.string().regex(/^[A-Z]{3}$/).optional().describe("currency: ISO code, e.g. EUR (default) or USD"),
+      scale: z.union([z.literal(1), z.literal(100)]).optional().describe("percent: 100 when 64 means 64% (default), 1 when 0.64 means 64%"),
+      max: z.number().int().min(3).max(10).optional().describe("rating: the number of stars, 3 to 10 (default 5)"),
+    },
+    async (args) => {
+      const { appObjectId, className, field, ...setting } = args;
+      if ((setting.showAs === "select" || setting.showAs === "multiSelect") && !setting.options) {
+        return text("Error: a Select needs its options, in order, e.g. [{\"value\":\"to do\",\"color\":\"gray\"}]. query_objects shows the values the rows have.");
+      }
+      const result = await ctx.sashido().setFieldSetting(appObjectId, className, field, defined(setting) as never);
+      if (!result.setting) {
+        return text(`${className}.${field} is shown as its plain type again. The data didn't change.`);
+      }
+      return text(`Done: ${describeField(result.setting)}. The team sees it so in the Data browser; the data and its type didn't change.`);
+    },
+  );
+}
+
+// "Task.status as Select: to do (gray), doing (blue), done (green)"
+function describeField(f: FieldSetting): string {
+  const what: Record<string, string> = {
+    select: "Select", multiSelect: "Tags", email: "Email", url: "URL", phone: "Phone", longText: "Long text",
+    currency: "Currency", percent: "Percent", rating: "Rating", attachments: "Attachments",
+  };
+  let extra = "";
+  if (f.options && f.options.length) {
+    extra = `: ${f.options.map((o) => `${o.value}${o.color ? ` (${o.color})` : ""}`).join(", ")}`;
+  } else if (f.showAs === "currency") {
+    extra = ` in ${f.currency || "EUR"}`;
+  } else if (f.showAs === "percent") {
+    extra = f.scale === 1 ? " (0.64 is 64%)" : " (64 is 64%)";
+  } else if (f.showAs === "rating") {
+    extra = ` of ${f.max || 5} stars`;
+  }
+  return `${f.className}.${f.field} as ${what[f.showAs] || f.showAs}${extra}`;
 }

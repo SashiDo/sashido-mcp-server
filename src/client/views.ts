@@ -62,3 +62,34 @@ export interface ViewInput {
   isDefault?: boolean;
   position?: number;
 }
+
+/** How a field of a class is shown in the Data browser, on top of its Parse type */
+export type FieldShowAs =
+  | "select" | "email" | "url" | "phone" | "longText"
+  | "multiSelect" | "attachments"
+  | "currency" | "percent" | "rating";
+
+export interface FieldOption {
+  value: string;
+  color?: string;
+}
+
+export interface FieldSetting {
+  className: string;
+  field: string;
+  showAs: FieldShowAs;
+  options?: FieldOption[];
+  currency?: string;
+  scale?: number;
+  max?: number;
+  by?: { name?: string; tokenName?: string; client?: string };
+}
+
+/** showAs "default" shows the field as its plain type again */
+export interface FieldSettingInput {
+  showAs: FieldShowAs | "default";
+  options?: FieldOption[];
+  currency?: string;
+  scale?: number;
+  max?: number;
+}

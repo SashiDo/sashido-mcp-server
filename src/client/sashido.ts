@@ -2,7 +2,7 @@ import axios, { AxiosInstance, AxiosError } from 'axios';
 import { appConfig } from '../config.js';
 import { auditHeaders } from '../audit.js';
 import { AppSettingsView, CustomDomain, SettingsPatch, SettingsUpdate } from './settings.js';
-import { SavedView, ViewInput, ViewsList } from './views.js';
+import { FieldSetting, FieldSettingInput, SavedView, ViewInput, ViewsList } from './views.js';
 import { ProcessMetrics, ProcessMetricsRange } from './metrics.js';
 import { CodeDraft, CodeOperation, DraftChange, DraftFile, RepositoryFile, DraftSettings } from './code.js';
 
@@ -711,6 +711,21 @@ export class SashidoClient {
 
   async deleteView(appObjectId: string, viewId: string): Promise<void> {
     await this.client.delete(`/apps/${encodeURIComponent(appObjectId)}/views/${encodeURIComponent(viewId)}`);
+  }
+
+  // How fields are shown in the Data browser - GET /apps/{appObjectId}/fields, PUT /apps/{appObjectId}/fields/{className}/{field}
+  async listFieldSettings(appObjectId: string, className?: string): Promise<{ fields: FieldSetting[] }> {
+    const query = className ? `?className=${encodeURIComponent(className)}` : '';
+    const response = await this.client.get<{ data: { fields: FieldSetting[] } }>(`/apps/${encodeURIComponent(appObjectId)}/fields${query}`);
+    return response.data.data;
+  }
+
+  async setFieldSetting(appObjectId: string, className: string, field: string, setting: FieldSettingInput): Promise<{ setting: FieldSetting | null }> {
+    const response = await this.client.put<{ data: { setting: FieldSetting | null } }>(
+      `/apps/${encodeURIComponent(appObjectId)}/fields/${encodeURIComponent(className)}/${encodeURIComponent(field)}`,
+      setting,
+    );
+    return response.data.data;
   }
 
   // Custom domain - GET/PUT/DELETE /apps/{appObjectId}/domain
