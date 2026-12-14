@@ -151,11 +151,11 @@ export const TOOL_POLICY: Record<string, ToolPolicy> = {
   // the dashboards of an app: what its people asked to watch. Making and
   // changing one is for a token that may change the app (the API checks
   // which); linking a TV is never for a token.
-  list_dashboards: read("apps:read"),
-  get_dashboard: read("apps:read"),
-  save_dashboard: write("apps:read"),
-  arrange_dashboards: write("apps:read"),
-  delete_dashboard: write("apps:read"),
+  list_boards: read("apps:read"),
+  get_board: read("apps:read"),
+  save_board: write("apps:read"),
+  arrange_boards: write("apps:read"),
+  delete_board: write("apps:read"),
   // asking the person: for an app, or for a secret only they type. Asking
   // changes nothing by itself, so it is there in read-only mode too.
   request_app_access: read("apps:read"),

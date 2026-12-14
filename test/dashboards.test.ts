@@ -86,7 +86,7 @@ const call = async (name: string, args: Record<string, unknown>, auth = CODER) =
 const last = (method: string, path: string) =>
   [...api.requests].reverse().find((r) => r.method === method && r.path === path);
 
-const NAMES = ["list_dashboards", "get_dashboard", "save_dashboard", "arrange_dashboards", "delete_dashboard"];
+const NAMES = ["list_boards", "get_board", "save_board", "arrange_boards", "delete_board"];
 
 describe("the dashboards of an app", () => {
   it("are offered with apps:read, and the format is told where it is needed", async () => {
@@ -95,7 +95,7 @@ describe("the dashboards of an app", () => {
     const without = (await tools(NO_APPS_SCOPE)).map((t) => t.name);
     NAMES.forEach((name) => expect(without).not.toContain(name));
 
-    const save = offered.find((t) => t.name === "save_dashboard")!.description;
+    const save = offered.find((t) => t.name === "save_board")!.description;
     ["platform", "data", "prepared", "function", "ratio", "SashiDoDashboardStat", "50,000", "_Session", "email", "gauge", "area", "pie", "donut", "max", "combo", "series", "stack", "status", "tiles", "states", "unit", "labelField", "levels", "trend", "groups", "share", "map", "country", "live"].forEach((word) =>
       expect(save).toContain(word),
     );
@@ -103,14 +103,14 @@ describe("the dashboards of an app", () => {
   });
 
   it("are listed with their ids, and an empty list says how to begin", async () => {
-    const said = (await call("list_dashboards", { appObjectId: "app1" })).content[0]!.text;
+    const said = (await call("list_boards", { appObjectId: "app1" })).content[0]!.text;
     expect(said).toContain('The dashboards of "Pawtrack" (1 of at most 20)');
     expect(said).toContain("- [d1] Office TV: 3 widgets, version 2 (Ani, 2026-12-08)");
     expect(describeDashboards("Pawtrack", { dashboards: [], limits: LIST.limits })).toContain("has no dashboards yet");
   });
 
   it("one is read with its description and what each widget shows now", async () => {
-    const said = (await call("get_dashboard", { appObjectId: "app1", dashboardId: "d1" })).content[0]!.text;
+    const said = (await call("get_board", { appObjectId: "app1", dashboardId: "d1" })).content[0]!.text;
     expect(said).toContain('Dashboard "Office TV" [d1] of "Pawtrack", made by Claude Desktop on 2026-12-02');
     expect(said).toContain('"key": "orders.by-status"');
     expect(said).toContain("- [w1] New users today: 312 (the period before: 286)");
@@ -122,10 +122,10 @@ describe("the dashboards of an app", () => {
   it("is made from a description, and answers with what it shows", async () => {
     api.answers.set("POST /apps/app1/dashboards", { data: { ...BOARD, version: 0, definition: null, hasDraft: true, draft: { definition: BOARD.definition, by: BOARD.by, at: BOARD.updatedAt } } });
     const widgets = [{ type: "number", title: "New users today", source: "data", className: "_User", period: "today" }];
-    const out = await call("save_dashboard", { appObjectId: "app1", title: "Office TV", timezone: "Europe/Sofia", widgets });
+    const out = await call("save_board", { appObjectId: "app1", title: "Office TV", timezone: "Europe/Sofia", widgets });
     expect(last("POST", "/apps/app1/dashboards")!.body).toEqual({ title: "Office TV", timezone: "Europe/Sofia", widgets });
     // what happened, and deploys, go with the description
-    await call("save_dashboard", { appObjectId: "app1", title: "Office TV", widgets, deploys: true, marks: [{ at: "2026-12-03", label: "Launched v2" }] });
+    await call("save_board", { appObjectId: "app1", title: "Office TV", widgets, deploys: true, marks: [{ at: "2026-12-03", label: "Launched v2" }] });
     expect(last("POST", "/apps/app1/dashboards")!.body).toEqual({ title: "Office TV", deploys: true, marks: [{ at: "2026-12-03", label: "Launched v2" }], widgets });
     const said = out.content[0]!.text;
     expect(said).toContain('Draft saved: "Office TV" [d1], 3 widgets');
@@ -140,7 +140,7 @@ describe("the dashboards of an app", () => {
   it("is changed by sending its whole description again", async () => {
     const tried = { ...BOARD.definition, title: "Launch week" };
     api.answers.set("PUT /apps/app1/dashboards/d1", { data: { ...BOARD, hasDraft: true, draft: { definition: tried, by: BOARD.by, at: BOARD.updatedAt } } });
-    const out = await call("save_dashboard", { appObjectId: "app1", dashboardId: "d1", title: "Office TV", refresh: 120, widgets: WIDGETS });
+    const out = await call("save_board", { appObjectId: "app1", dashboardId: "d1", title: "Office TV", refresh: 120, widgets: WIDGETS });
     expect(last("PUT", "/apps/app1/dashboards/d1")!.body).toEqual({ title: "Office TV", refresh: 120, widgets: WIDGETS });
     const said = out.content[0]!.text;
     expect(said).toContain('Draft saved: "Launch week" [d1]');
@@ -167,7 +167,7 @@ describe("the dashboards of an app", () => {
       "POST /apps/app1/dashboards",
       new ErrorAnswer(400, { code: 330, message: "Widget 1: _Session is never shown on a dashboard." }),
     );
-    const out = await call("save_dashboard", {
+    const out = await call("save_board", {
       appObjectId: "app1",
       title: "x",
       widgets: [{ type: "bars", title: "x", source: "data", className: "_Session" }],
@@ -186,7 +186,7 @@ describe("the dashboards of an app", () => {
         limits: { maxDashboards: 20, maxWidgets: 24 },
       },
     });
-    const out = await call("arrange_dashboards", { appObjectId: "app1", dashboardIds: ["d2", "d1"] });
+    const out = await call("arrange_boards", { appObjectId: "app1", dashboardIds: ["d2", "d1"] });
     expect(last("POST", "/apps/app1/dashboards/order")!.body).toEqual({ ids: ["d2", "d1"] });
     const said = out.content[0]!.text;
     expect(said).toContain("in this order now");
@@ -195,7 +195,7 @@ describe("the dashboards of an app", () => {
 
   it("is deleted when asked", async () => {
     api.answers.set("DELETE /apps/app1/dashboards/d1", { data: { deleted: true } });
-    const out = await call("delete_dashboard", { appObjectId: "app1", dashboardId: "d1" });
+    const out = await call("delete_board", { appObjectId: "app1", dashboardId: "d1" });
     expect(last("DELETE", "/apps/app1/dashboards/d1")).toBeTruthy();
     expect(out.content[0]!.text).toContain("Deleted");
   });

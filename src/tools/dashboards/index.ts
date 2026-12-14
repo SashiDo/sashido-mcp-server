@@ -40,7 +40,7 @@ export function describeDashboards(appName: string, list: DashboardList): string
   if (!list.dashboards.length) {
     return [
       `"${appName}" has no dashboards yet.`,
-      "To make one: find out what the person wants to watch (the skill \"dashboards\" says how to propose some from the app's classes and cloud code), then save_dashboard.",
+      "To make one: find out what the person wants to watch (the skill \"dashboards\" says how to propose some from the app's classes and cloud code), then save_board.",
     ].join("\n");
   }
   const out = [`The dashboards of "${appName}" (${list.dashboards.length} of at most ${list.limits.maxDashboards}):`];
@@ -48,7 +48,7 @@ export function describeDashboards(appName: string, list: DashboardList): string
     const state = !one.version ? ", a draft that was not kept yet" : `, version ${one.version}${one.hasDraft ? ", with a draft that waits for the person" : ""}`;
     out.push(`- [${one.id}] ${one.title}: ${one.widgets} widgets${state} (${[by(one.changedBy), day(one.updatedAt)].filter(Boolean).join(", ")})`);
   });
-  out.push("", "They are listed in the order of their tabs; arrange_dashboards changes it when the person asks.", "get_dashboard shows one with its description and what each widget shows now.");
+  out.push("", "They are listed in the order of their tabs; arrange_boards changes it when the person asks.", "get_board shows one with its description and what each widget shows now.");
   return out.join("\n");
 }
 
@@ -125,8 +125,8 @@ export function describeDashboard(appName: string, dashboard: Dashboard, values?
     dashboard.draft ? draftNote(dashboard) : `It shows version ${dashboard.version}; it has no draft.`,
     "",
     dashboard.draft
-      ? "The description of the draft (send it back whole to save_dashboard with dashboardId to change the draft):"
-      : "Its description (send it back whole to save_dashboard with dashboardId to change it: that writes a draft):",
+      ? "The description of the draft (send it back whole to save_board with dashboardId to change the draft):"
+      : "Its description (send it back whole to save_board with dashboardId to change it: that writes a draft):",
     JSON.stringify(workingOf(dashboard), null, 2),
   ];
   if (values) {
@@ -137,7 +137,7 @@ export function describeDashboard(appName: string, dashboard: Dashboard, values?
 
 export function registerDashboardTools(server: ToolServer, ctx: ToolContext): void {
   server.tool(
-    "list_dashboards",
+    "list_boards",
     "The dashboards of an app: what its people asked to watch (sign-ups, orders, how the server is doing), drawn in the SashiDo dashboard and on TVs. Read this before making one, so that you change the one that exists instead of making a second.",
     { appObjectId },
     async (args) => {
@@ -147,9 +147,9 @@ export function registerDashboardTools(server: ToolServer, ctx: ToolContext): vo
   );
 
   server.tool(
-    "get_dashboard",
+    "get_board",
     "One dashboard: its description (the widgets and where each gets its numbers), what each widget shows right now, and whether it has a draft that waits for the person. Use it before changing a dashboard, and after saving one to see that every widget has numbers.",
-    { appObjectId, dashboardId: z.string().describe("The dashboard, by the id in square brackets in list_dashboards") },
+    { appObjectId, dashboardId: z.string().describe("The dashboard, by the id in square brackets in list_boards") },
     async (args) => {
       const [dashboard, name] = await Promise.all([ctx.sashido().getDashboard(args.appObjectId, args.dashboardId), ctx.appName(args.appObjectId)]);
       // the numbers of what is described: the draft when there is one
@@ -159,7 +159,7 @@ export function registerDashboardTools(server: ToolServer, ctx: ToolContext): vo
   );
 
   server.tool(
-    "save_dashboard",
+    "save_board",
     [
       "Write a DRAFT of a new dashboard, or of a change to one (give dashboardId and the WHOLE description: what you leave out is gone). A draft changes nothing that is shown: the person looks at it under Metrics > Dashboards and keeps it, which makes it the next version and what the TVs show, or discards it. Only the person keeps or discards; saving again replaces the draft. You answer with what each widget of the draft shows now: a widget that has nothing to show says why.",
       "A dashboard is a description, not code. " + WIDGET_FORMAT,
@@ -197,11 +197,11 @@ export function registerDashboardTools(server: ToolServer, ctx: ToolContext): vo
   );
 
   server.tool(
-    "arrange_dashboards",
-    "Put the dashboards of an app in the order the person wants: the order of their tabs in the SashiDo dashboard. Give the id of every dashboard of the app, each once, the first one first (list_dashboards shows them in the order they are in now). Only when the person asked for another order; they can also drag a tab themselves. It changes no dashboard, and it needs nobody to keep it.",
+    "arrange_boards",
+    "Put the dashboards of an app in the order the person wants: the order of their tabs in the SashiDo dashboard. Give the id of every dashboard of the app, each once, the first one first (list_boards shows them in the order they are in now). Only when the person asked for another order; they can also drag a tab themselves. It changes no dashboard, and it needs nobody to keep it.",
     {
       appObjectId,
-      dashboardIds: z.array(z.string()).min(1).max(40).describe("Every dashboard of the app by its id (in square brackets in list_dashboards), in the order wanted"),
+      dashboardIds: z.array(z.string()).min(1).max(40).describe("Every dashboard of the app by its id (in square brackets in list_boards), in the order wanted"),
     },
     async (args) => {
       const [list, name] = await Promise.all([ctx.sashido().arrangeDashboards(args.appObjectId, args.dashboardIds), ctx.appName(args.appObjectId)]);
@@ -210,9 +210,9 @@ export function registerDashboardTools(server: ToolServer, ctx: ToolContext): vo
   );
 
   server.tool(
-    "delete_dashboard",
+    "delete_board",
     "Delete a dashboard with all its versions. The TVs linked to it stop showing it. Only when the person asked for it: it cannot be brought back. To undo a change, do not delete: the person discards the draft, or brings an earlier version back, in the dashboard.",
-    { appObjectId, dashboardId: z.string().describe("The dashboard, by the id in square brackets in list_dashboards") },
+    { appObjectId, dashboardId: z.string().describe("The dashboard, by the id in square brackets in list_boards") },
     async (args) => {
       await ctx.sashido().deleteDashboard(args.appObjectId, args.dashboardId);
       return text("Deleted. The screens that showed it show nothing now.");

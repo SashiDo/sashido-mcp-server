@@ -7,14 +7,14 @@ description: Make a dashboard for an app on SashiDo that shows what its people w
 
 The person says what they want to watch. You write a description of a dashboard; SashiDo draws it under Metrics > Dashboards and on any TV the person links to it. Follow the rules in the `backend` skill.
 
-A dashboard is a description, not code: a title and widgets, each with a type (a number, a gauge, bars, a line, an area, rows, a pie, a donut, or a combo of several things in one chart) and a source of numbers. `save_dashboard` holds the whole format. This skill is about what to show and where each number should come from.
+A dashboard is a description, not code: a title and widgets, each with a type (a number, a gauge, bars, a line, an area, rows, a pie, a donut, or a combo of several things in one chart) and a source of numbers. `save_board` holds the whole format. This skill is about what to show and where each number should come from.
 
 ## 1. Find out what to show
 
 Read before you propose anything:
 
 1. `get_app_memory`: what is already decided about this app.
-2. `list_dashboards`: change the dashboard that exists instead of making a second.
+2. `list_boards`: change the dashboard that exists instead of making a second.
 3. `list_classes`, and `get_class` for the ones that look like the heart of the app (orders, bookings, posts, subscriptions).
 4. `read_cloud_code`: what the app does when something is saved, and which jobs it runs.
 
@@ -182,7 +182,7 @@ A dashboard may hang on a wall. Sessions, devices and the fields that identify a
 
 ## 8. Save, check, hand over
 
-1. `save_dashboard`. What you save is a draft: nothing that is shown changes, and no TV shows it. It answers with what each widget of the draft shows now.
+1. `save_board`. What you save is a draft: nothing that is shown changes, and no TV shows it. It answers with what each widget of the draft shows now.
 2. A widget that has nothing to show says why. Fix what it names (a wrong field, a class to prepare) and save again, until every widget has numbers, or tell the person what the app has to prepare first.
 3. Check the numbers are the ones meant: `query_objects` on a small class, or the person's own sense of "we had about 40 orders today".
 4. Hand it over. Tell the person the draft waits for them under Metrics > Dashboards: they look at it and press Keep, which makes it the next version, or Discard, which leaves the dashboard as it was. You cannot keep or discard for them, and do not say "done" before they kept it. If they want something different, save again: the new draft replaces the old one.
@@ -191,11 +191,11 @@ A dashboard may hang on a wall. Sessions, devices and the fields that identify a
 
 ## 9. Changing a dashboard later
 
-- Read it with `get_dashboard`, change the description, send it back whole with its id. What you leave out is gone. This writes a draft beside what the dashboard shows; the TVs keep showing the last version until the person keeps the draft.
-- When it already has a draft, `get_dashboard` gives you the draft: go on from it, unless the person wants to start over from what is shown.
+- Read it with `get_board`, change the description, send it back whole with its id. What you leave out is gone. This writes a draft beside what the dashboard shows; the TVs keep showing the last version until the person keeps the draft.
+- When it already has a draft, `get_board` gives you the draft: go on from it, unless the person wants to start over from what is shown.
 - Every kept draft is a version (the last 20 stay). When a change turned out wrong, the person brings an earlier version back under Versions in the dashboard; you do not rebuild it from memory.
 - Keep the ids of the widgets that stay.
 - Do not rename a key that a widget uses. Add a new key, move the widget, then stop writing the old one.
 - When a widget goes, say whether the trigger or job that fed it goes too. Code that counts for nobody still costs a write on every save.
-- `arrange_dashboards` puts the tabs in the order the person asked for: give every dashboard's id, the first one first. Only when they ask; they can also drag a tab themselves. It is not a draft and needs nobody to keep it.
-- `delete_dashboard` only when the person asked for it.
+- `arrange_boards` puts the tabs in the order the person asked for: give every dashboard's id, the first one first. Only when they ask; they can also drag a tab themselves. It is not a draft and needs nobody to keep it.
+- `delete_board` only when the person asked for it.
