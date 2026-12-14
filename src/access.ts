@@ -57,6 +57,8 @@ export const TOOL_POLICY: Record<string, ToolPolicy> = {
   update_app_name: write("apps:write"),
   // a request to SashiDo support in the person's name, after their yes; about an app or none
   contact_support: write("support:write"),
+  // what the person thinks, passed on to the team: not a ticket, no answer promised
+  send_feedback: write("apps:read"),
   // builds and deployments
   list_builds: read("apps:read"),
   get_build_log: read("apps:read"),

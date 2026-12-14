@@ -527,7 +527,7 @@ export class SashidoClient {
   }
 
   // A request to SashiDo support: POST /apps/{id}/support about an app, POST /support about none
-  async contactSupport(appObjectId: string | undefined, body: { kind: string; subject: string; message: string }): Promise<SupportRequestSent> {
+  async contactSupport(appObjectId: string | undefined, body: { kind: string; subject: string; message: string; debug?: Record<string, unknown> }): Promise<SupportRequestSent> {
     const path = appObjectId ? `/apps/${encodeURIComponent(appObjectId)}/support` : '/support';
     const response = await this.client.post<{ data: SupportRequestSent }>(path, body);
     return response.data.data;
@@ -787,6 +787,12 @@ export class SashidoClient {
 
   async forgetClassFieldSettings(appObjectId: string, className: string): Promise<void> {
     await this.client.delete(`/apps/${encodeURIComponent(appObjectId)}/fields/${encodeURIComponent(className)}`);
+  }
+
+  // Feedback to SashiDo's team - POST /feedback
+  async sendFeedback(feedback: { kind: string; about: string; text: string; appObjectId?: string; mayReply?: boolean }): Promise<{ id: string }> {
+    const response = await this.client.post<{ data: { id: string } }>(`/feedback`, feedback);
+    return response.data.data;
   }
 
   // Custom domain - GET/PUT/DELETE /apps/{appObjectId}/domain

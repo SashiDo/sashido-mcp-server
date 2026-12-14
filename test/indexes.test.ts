@@ -161,3 +161,23 @@ describe("a field the app's server checks", () => {
     expect(text).not.toMatch(/Order\.email.*refuses/);
   });
 });
+
+describe("feedback passed on for the person", () => {
+  const body = { kind: "wish", about: "mcp", text: "A tool that lists my scheduled jobs with their last run." };
+
+  it("is not sent before the person read it and said yes", async () => {
+    const before = api.requests.length;
+    const text = (await call("send_feedback", body)).content[0].text;
+    expect(text).toContain("Not sent yet");
+    expect(text).toContain(body.text);
+    expect(api.requests.slice(before).some((r) => r.path === "/feedback")).toBe(false);
+  });
+
+  it("sends their words, what it is about and whether we may write back", async () => {
+    api.answers.set("POST /feedback", { data: { id: "f1" } });
+    const text = (await call("send_feedback", { ...body, mayReply: true, confirmed: true })).content[0].text;
+    expect(text).toContain("Sent to SashiDo's team (f1)");
+    expect(text).toContain("is written to when it is planned or built");
+    expect(lastRequest("POST", "/feedback")!.body).toEqual({ ...body, mayReply: true });
+  });
+});

@@ -175,7 +175,7 @@ A client only sees the tools its token and options allow. The SashiDo API checks
 
 ## Tools
 
-126 tools in these groups (the names are what `features` takes):
+127 tools in these groups (the names are what `features` takes):
 
 | Group | Tools |
 |---|---|
@@ -189,7 +189,7 @@ A client only sees the tools its token and options allow. The SashiDo API checks
 | `engines` | `list_engines`, `set_engine`, `scale_app`, `set_high_availability` |
 | `health` | `check_app_health` |
 | `metrics` | `get_process_metrics`: CPU, memory, event loop lag and restarts over time, what each engine uses against its limits, and what stands out with what to do about it; `get_app_metrics`: requests, traffic, database and file storage by day, with the change over the period and the highest day |
-| `support` | `contact_support`: a request to SashiDo support in your name, about an app or none (a region on request, billing), sent only after you read it and say yes (scope `support:write`) |
+| `support` | `contact_support`: a request to SashiDo support in your name, about an app or none (a region on request, billing), sent only after you read it and say yes (scope `support:write`). `send_feedback`: what you think (something you liked, something confusing, a wish), passed on to SashiDo's team after you read it and say yes; not a ticket |
 | `env` | `list_env_vars`, `set_env_var`, `delete_env_var` |
 | `settings` | `get_app_settings`, `update_app_settings`, `get_custom_domain`, `set_custom_domain`, `remove_custom_domain` |
 | `classes` | `list_classes`, `get_class`, `get_class_permissions`, `create_class`, `add_field`, `update_class_permissions`, `delete_field`, `delete_class`. `list_class_templates`, `create_class_from_template`: the ready-made classes of the Dashboard (Tasks, Deals, Support tickets, Events, Bookings, Content plan) with their field types, a kanban or calendar view, comments, locked to signed-in users |

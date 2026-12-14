@@ -74,6 +74,29 @@ describe("contact_support", () => {
     expect(sent("POST", "/support").pop()?.body).toEqual({ kind: "other", subject: REGION.subject, message: REGION.message });
   });
 
+  it("shows the debug information before sending, and sends it in its parts with what it runs as", async () => {
+    const debug = {
+      happened: "Saving an Order answers 500 since the deploy.",
+      since: "2026-12-15 09:40 UTC, after deployment 41",
+      errors: ["Error 141: Cannot read property 'id' of undefined"],
+      checked: ["get_error_logs: 14 errors since 09:40, all in cloud/orders.js"],
+      logs: "09:40:12 error Cannot read property 'id' of undefined at cloud/orders.js:40",
+    };
+    const shown = (await call("contact_support", { ...REGION, debug })).content[0]!.text;
+    expect(shown).toContain("Debug information (sent with the request)");
+    expect(shown).toContain("What happens: Saving an Order answers 500");
+    expect(shown).toContain("  - Error 141");
+    expect(shown).toContain("Log lines:\n09:40:12");
+    expect(shown).toMatch(/Sent with: SashiDo MCP server \d/);
+    await call("contact_support", { ...REGION, debug, confirmed: true });
+    const body = sent("POST", "/support").pop()?.body as { debug: Record<string, unknown> };
+    expect(body.debug).toMatchObject(debug);
+    expect(String(body.debug["client"])).toMatch(/^SashiDo MCP server \d/);
+    // nothing found: no empty section is sent
+    await call("contact_support", { ...REGION, debug: { steps: [] }, confirmed: true });
+    expect((sent("POST", "/support").pop()?.body as Record<string, unknown>)["debug"]).toBeUndefined();
+  });
+
   it("sends a request about an app to its own address, by name too", async () => {
     const text = (await call("contact_support", {
       appObjectId: "Shop",
