@@ -113,6 +113,13 @@ export const TOOL_POLICY: Record<string, ToolPolicy> = {
   delete_view: destructive("data:write"),
   list_field_types: read("apps:read"),
   set_field_type: write("data:write"),
+  // indexes of a class of the app's database: looking and checking only
+  // read; making one is asked for (the API queues it, and the person agrees
+  // first unless they turned that off)
+  list_indexes: read("apps:read"),
+  check_index: read("apps:read"),
+  create_index: write("data:write"),
+  delete_index: destructive("data:write"),
   get_custom_domain: read("settings:read"),
   set_custom_domain: write("settings:write"),
   remove_custom_domain: destructive("settings:write"),

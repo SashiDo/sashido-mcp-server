@@ -175,7 +175,7 @@ A client only sees the tools its token and options allow. The SashiDo API checks
 
 ## Tools
 
-122 tools in these groups (the names are what `features` takes):
+126 tools in these groups (the names are what `features` takes):
 
 | Group | Tools |
 |---|---|
@@ -194,6 +194,7 @@ A client only sees the tools its token and options allow. The SashiDo API checks
 | `settings` | `get_app_settings`, `update_app_settings`, `get_custom_domain`, `set_custom_domain`, `remove_custom_domain` |
 | `classes` | `list_classes`, `get_class`, `get_class_permissions`, `create_class`, `add_field`, `update_class_permissions`, `delete_field`, `delete_class`. `list_class_templates`, `create_class_from_template`: the ready-made classes of the Dashboard (Tasks, Deals, Support tickets, Events, Bookings, Content plan) with their field types, a kanban or calendar view, comments, locked to signed-in users |
 | `views` | `list_views`, `save_view`, `update_view`, `delete_view`: saved views of the Data browser (tabs over a class's table): conditions, sorting, hidden columns, rows coloured by rules, shown as a table, a kanban or a calendar; personal or the team's. `list_field_types`, `set_field_type`: how fields are shown for the team, on top of their Parse types (a Select with coloured options, Email, URL, Currency, Rating, Tags, Attachments…). They don't change the app's data |
+| `indexes` | `list_indexes`, `check_index`, `create_index`, `delete_index`: the indexes of a class of the app's database. `check_index` says what making one would do and builds nothing; `create_index` asks for it: the person agrees first in the Dashboard unless they turned that off, and builds run one at a time |
 | `dashboards` | `list_dashboards`, `get_dashboard`, `save_dashboard`, `arrange_dashboards`, `delete_dashboard`: the boards of an app (Team › Boards in the Dashboard): what its people asked to watch, as numbers, charts and tables. A change is a draft the person keeps or discards |
 | `types` | `generate_types`: typed classes from the schema for TypeScript, Swift, Kotlin and Dart |
 | `advisor` | `get_app_advice`: security, data, cloud code and runtime checks, each with what to do; `plan_parse_server_upgrade`: what breaks in your cloud code on a newer version, where, and how to fix it |

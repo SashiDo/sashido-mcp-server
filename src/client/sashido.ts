@@ -3,6 +3,7 @@ import { appConfig } from '../config.js';
 import { auditHeaders } from '../audit.js';
 import { AppSettingsView, CustomDomain, SettingsPatch, SettingsUpdate } from './settings.js';
 import { FieldSetting, FieldSettingInput, SavedView, ViewInput, ViewsList } from './views.js';
+import { ClassIndexes, IndexCheck, IndexCreated, IndexFieldInput } from './indexes.js';
 import { ProcessMetrics, ProcessMetricsRange } from './metrics.js';
 import { CodeDraft, CodeOperation, DraftChange, DraftFile, RepositoryFile, DraftSettings } from './code.js';
 
@@ -752,6 +753,29 @@ export class SashidoClient {
     const response = await this.client.put<{ data: { setting: FieldSetting | null } }>(
       `/apps/${encodeURIComponent(appObjectId)}/fields/${encodeURIComponent(className)}/${encodeURIComponent(field)}`,
       setting,
+    );
+    return response.data.data;
+  }
+
+  // Indexes of a class - GET/POST /apps/{appObjectId}/indexes/{className}, POST .../check, DELETE .../{name}
+  async listIndexes(appObjectId: string, className: string): Promise<ClassIndexes> {
+    const response = await this.client.get<{ data: ClassIndexes }>(`/apps/${encodeURIComponent(appObjectId)}/indexes/${encodeURIComponent(className)}`);
+    return response.data.data;
+  }
+
+  async checkIndex(appObjectId: string, className: string, fields: IndexFieldInput[]): Promise<IndexCheck> {
+    const response = await this.client.post<{ data: IndexCheck }>(`/apps/${encodeURIComponent(appObjectId)}/indexes/${encodeURIComponent(className)}/check`, { fields });
+    return response.data.data;
+  }
+
+  async createIndex(appObjectId: string, className: string, fields: IndexFieldInput[], why: string): Promise<IndexCreated> {
+    const response = await this.client.post<{ data: IndexCreated }>(`/apps/${encodeURIComponent(appObjectId)}/indexes/${encodeURIComponent(className)}`, { fields, why });
+    return response.data.data;
+  }
+
+  async deleteIndex(appObjectId: string, className: string, name: string): Promise<{ removed: boolean }> {
+    const response = await this.client.delete<{ data: { removed: boolean } }>(
+      `/apps/${encodeURIComponent(appObjectId)}/indexes/${encodeURIComponent(className)}/${encodeURIComponent(name)}`,
     );
     return response.data.data;
   }
