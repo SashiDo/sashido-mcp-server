@@ -53,6 +53,17 @@ const COLOR_RULES = z
   .optional()
   .describe("Rows coloured by the first rule that holds, e.g. total gt 1000 → yellow (up to 10)");
 
+const LAYOUT = z
+  .object({
+    type: z.enum(["table", "kanban", "calendar"]),
+    groupBy: z.string().optional().describe("kanban: a text or Yes/No field; a column for each of its values (up to 20), e.g. status"),
+    dateField: z.string().optional().describe("calendar: a Date field, e.g. dueDate; rows on their day, a month at a time"),
+    cardFields: z.array(z.string()).max(4).optional().describe("What each card shows under its name, up to 4 fields"),
+    showEmpty: z.boolean().optional().describe("kanban: show the columns with no cards (default true)"),
+  })
+  .optional()
+  .describe("How the view shows its rows: a table (default), a kanban (cards in a column for each value of groupBy; dragging a card changes the value, saved by the person) or a calendar (by dateField). E.g. a kanban of tasks by status, a calendar of bookings by startsAt");
+
 const VIEW_SHAPE = {
   name: z.string().min(1).max(60).describe("The tab's name, e.g. \"Unpaid orders\""),
   visibility: z.enum(["personal", "team"]).optional().describe("personal: only the person (default); team: everyone with access to the app"),
@@ -60,6 +71,7 @@ const VIEW_SHAPE = {
   sort: z.string().optional().describe("A column, with \"-\" first for newest/largest first, e.g. \"-createdAt\""),
   hidden: z.array(z.string()).max(200).optional().describe("Columns to leave out (objectId is always shown)"),
   colors: COLOR_RULES,
+  layout: LAYOUT,
   isDefault: z.boolean().optional().describe("Opens first in its class for everyone (team views only)"),
 };
 
@@ -76,6 +88,9 @@ function describeView(v: SavedView): string {
   if (v.hidden.length) {
     parts.push(`  hides ${v.hidden.join(", ")}`);
   }
+  if (v.layout && v.layout.type !== "table") {
+    parts.push(`  shown as ${v.layout.type === "kanban" ? `a kanban by ${v.layout.groupBy}` : `a calendar by ${v.layout.dateField}`}${v.layout.cardFields && v.layout.cardFields.length ? `, cards show ${v.layout.cardFields.join(", ")}` : ""}`);
+  }
   if (v.colors.length) {
     parts.push(`  colours ${v.colors.map((c) => `${c.field}${c.key ? `.${c.key}` : ""} ${c.constraint}${c.value === undefined ? "" : ` ${JSON.stringify(c.value)}`} → ${c.color}`).join("; ")}`);
   }
@@ -88,7 +103,7 @@ const defined = (o: Record<string, unknown>) =>
 export function registerViewTools(server: ToolServer, ctx: ToolContext): void {
   server.tool(
     "list_views",
-    "The saved views of an app's Data browser (the tabs over a class's table in the dashboard): the team's and the person's own, with their conditions, sorting, hidden columns and colour rules.",
+    "The saved views of an app's Data browser (the tabs over a class's table in the dashboard): the team's and the person's own, with their conditions, sorting, hidden columns, colour rules and layout (table, kanban or calendar).",
     {
       appObjectId: z.string().describe("The application object ID"),
       className: z.string().optional().describe("Only the views of this class"),
@@ -104,7 +119,7 @@ export function registerViewTools(server: ToolServer, ctx: ToolContext): void {
 
   server.tool(
     "save_view",
-    "Save a view of a class in the app's Data browser: it appears as a tab over the table in the dashboard. Use it when the person wants to keep looking at some rows (e.g. unpaid orders over $500, newest first, big ones in yellow). It only reads: no data changes. Personal unless visibility is \"team\". Check the class's columns first (get_class) so the field names are right.",
+    "Save a view of a class in the app's Data browser: it appears as a tab over the table in the dashboard. Use it when the person wants to keep looking at some rows (e.g. unpaid orders over $500, newest first, big ones in yellow; or tasks as a kanban by status, bookings as a calendar by date). It only reads: no data changes. Personal unless visibility is \"team\". Check the class's columns first (get_class) so the field names are right.",
     {
       appObjectId: z.string().describe("The application object ID"),
       className: z.string().describe("The class the view shows, e.g. Order or _User"),
@@ -119,7 +134,7 @@ export function registerViewTools(server: ToolServer, ctx: ToolContext): void {
 
   server.tool(
     "update_view",
-    "Change a saved view: give only what changes (name, visibility, filters, sort, hidden, colors, isDefault); the rest stays. A team view is changed by who made it or by the app's owner. A view stays in its class.",
+    "Change a saved view: give only what changes (name, visibility, filters, sort, hidden, colors, layout, isDefault); the rest stays. layout { type: \"table\" } makes it a table again. A team view is changed by who made it or by the app's owner. A view stays in its class.",
     {
       appObjectId: z.string().describe("The application object ID"),
       viewId: z.string().describe("The view's id (list_views)"),
@@ -130,7 +145,7 @@ export function registerViewTools(server: ToolServer, ctx: ToolContext): void {
     async (args) => {
       const { appObjectId, viewId, ...changes } = args;
       if (!Object.values(changes).some((v) => v !== undefined)) {
-        return text("Error: nothing to change. Give at least one of name, visibility, filters, sort, hidden, colors, isDefault.");
+        return text("Error: nothing to change. Give at least one of name, visibility, filters, sort, hidden, colors, layout, isDefault.");
       }
       const saved = await ctx.sashido().changeView(appObjectId, viewId, defined(changes));
       return text(`Changed.\n\n${describeView(saved)}`);

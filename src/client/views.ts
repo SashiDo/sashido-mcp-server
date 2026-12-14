@@ -18,6 +18,15 @@ export interface ViewColorRule {
   color: string;
 }
 
+/** How a view shows its rows: a table (null), a kanban or a calendar */
+export interface ViewLayout {
+  type: "table" | "kanban" | "calendar";
+  groupBy?: string;
+  dateField?: string;
+  cardFields?: string[];
+  showEmpty?: boolean;
+}
+
 export interface SavedView {
   id: string;
   className: string;
@@ -31,6 +40,7 @@ export interface SavedView {
   sort?: string;
   hidden: string[];
   colors: ViewColorRule[];
+  layout?: ViewLayout | null;
   by: { name?: string; tokenName?: string; client?: string };
 }
 
@@ -48,6 +58,7 @@ export interface ViewInput {
   sort?: string | null;
   hidden?: string[];
   colors?: ViewColorRule[];
+  layout?: ViewLayout | null;
   isDefault?: boolean;
   position?: number;
 }
