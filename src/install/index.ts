@@ -21,7 +21,7 @@ import { SERVER_VERSION } from '../version.js';
 
 export const MCP_URL = 'https://mcp.sashido.io/mcp';
 export const TOKEN_ENV = 'SASHIDO_ACCESS_TOKEN';
-export const EDITORS = ['claude', 'cursor', 'codex', 'vscode', 'zed'] as const;
+export const EDITORS = ['claude', 'cursor', 'codex', 'vscode', 'zed', 'antigravity'] as const;
 export type Editor = (typeof EDITORS)[number];
 
 const MARKETPLACE = 'sashido/sashido-mcp-server';
@@ -110,6 +110,9 @@ export function detectEditors(home: string, shell: Shell, vscode?: string | null
     if (e === 'zed') {
       return existsSync(dirname(zedSettingsFile(home)));
     }
+    if (e === 'antigravity') {
+      return agyCommand(home, shell) !== null;
+    }
     return has(e, e === 'claude' ? '.claude' : e === 'cursor' ? '.cursor' : '.codex');
   });
 }
@@ -140,6 +143,15 @@ export function vscodeCommand(home: string): string | null {
     }
   }
   return null;
+}
+
+/** Antigravity's command line, `agy`: on the path, or where its installer puts it */
+export function agyCommand(home: string, shell: Shell): string | null {
+  if (shell.run('agy', ['--version']) !== null) {
+    return 'agy';
+  }
+  const local = join(home, '.local', 'bin', 'agy');
+  return existsSync(local) ? local : null;
 }
 
 /** Zed's own settings file */
@@ -407,6 +419,31 @@ function installZed(ctx: Ctx, manifest: Manifest): boolean {
   return true;
 }
 
+/**
+ * Antigravity: its own command adds the server with the address alone
+ * (it writes "serverUrl" into ~/.gemini/config/mcp_config.json). The
+ * sign-in is started inside it, and its browser page hands back a code to
+ * paste (tried 2026-12-16 with agy 1.5.31: "Authentication successful").
+ */
+function installAntigravity(ctx: Ctx): boolean {
+  ctx.log('Antigravity: the connection');
+  const agy = agyCommand(ctx.home, ctx.shell);
+  if (!agy) {
+    ctx.log(`  Its \`agy\` command was not found. When it is there, run: agy mcp add sashido ${MCP_URL}`);
+    return false;
+  }
+  ctx.log(`  agy mcp add sashido ${MCP_URL}`);
+  if (!ctx.dryRun) {
+    const result = ctx.shell.run(agy, ['mcp', 'add', 'sashido', MCP_URL]);
+    if (!result || result.status !== 0) {
+      ctx.log(`  It failed${result ? `:\n${result.output}` : ''}`);
+      return false;
+    }
+  }
+  ctx.log('  One step is left, yours. In Antigravity: /mcp, choose sashido, Authenticate. The browser opens SashiDo, then shows a code: paste it back into Antigravity.');
+  return true;
+}
+
 /** What this command appends to Codex's config when its own command isn't there */
 export const CODEX_SECTION = `
 # SashiDo MCP server (added by "npx @sashido/mcp-server install")
@@ -505,6 +542,8 @@ export function install(editors: Editor[], options: InstallOptions = {}): { done
       ok = installVsCode(ctx, manifest);
     } else if (editor === 'zed') {
       ok = installZed(ctx, manifest);
+    } else if (editor === 'antigravity') {
+      ok = installAntigravity(ctx);
     } else {
       ok = installCodex(ctx, manifest);
     }
@@ -561,6 +600,13 @@ export function uninstall(options: InstallOptions = {}): void {
       }
     } catch {
       ctx.log(`left ${file} alone: it can't be read`);
+    }
+  }
+  if (manifest.editors.indexOf('antigravity') !== -1) {
+    const agy = agyCommand(ctx.home, ctx.shell);
+    ctx.log('agy mcp remove sashido');
+    if (agy && !ctx.dryRun) {
+      ctx.shell.run(agy, ['mcp', 'remove', 'sashido']);
     }
   }
   if (manifest.zedSettings && existsSync(manifest.zedSettings)) {
@@ -624,7 +670,7 @@ const USAGE = `Usage: npx @sashido/mcp-server@latest <command> [options]
   status      Show what this command installed.
 
 Options for install and doctor:
-  --claude --cursor --codex --vscode --zed   Only these editors (default: the ones found on this machine)
+  --claude --cursor --codex --vscode --zed --antigravity   Only these editors (default: the ones found on this machine)
 
 Options for install:
   --dry-run                   Say what would be done, change nothing
@@ -663,7 +709,7 @@ export async function runCommand(argv: string[], options: InstallOptions = {}): 
   const asked = EDITORS.filter((e) => argv.indexOf(`--${e}`) !== -1);
   const editors = asked.length ? asked : detectEditors(ctx.home, ctx.shell, ctx.vscode);
   if (!editors.length) {
-    ctx.log('No Claude Code, Grok Build (ex. Cursor), Codex, VS Code or Zed was found on this machine. Name one: --claude, --cursor, --codex, --vscode or --zed.');
+    ctx.log('No Claude Code, Grok Build (ex. Cursor), Codex, VS Code, Zed or Antigravity was found on this machine. Name one: --claude, --cursor, --codex, --vscode, --zed or --antigravity.');
     process.exitCode = 1;
     return true;
   }

@@ -166,6 +166,16 @@ describe("install", () => {
     expect(lines.join("\n")).not.toMatch(/twice/);
   });
 
+  it("gives Antigravity the server with its own command and says the step with the code", () => {
+    present = ["agy"];
+    const { done } = install(["antigravity"], options());
+    expect(done).toEqual(["antigravity"]);
+    expect(ran).toContain(`agy mcp add sashido ${MCP_URL}`);
+    expect(lines.join("\n")).toMatch(/shows a code: paste it back/);
+    uninstall(options());
+    expect(ran).toContain("agy mcp remove sashido");
+  });
+
   it("connects Codex by sign-in when its command is there", () => {
     install(["codex"], options());
     expect(ran).toContain(`codex mcp add sashido --url ${MCP_URL}`);

@@ -197,6 +197,12 @@ export async function doctor(o: DoctorOptions): Promise<boolean> {
   if (editors.indexOf('zed') !== -1) {
     checks.push(...zedChecks(o));
   }
+  if (editors.indexOf('antigravity') !== -1) {
+    const list = o.shell.run('agy', ['mcp', 'list']) ?? o.shell.run(join(o.home, '.local', 'bin', 'agy'), ['mcp', 'list']);
+    checks.push(list && /\bsashido\b/.test(list.output)
+      ? { level: 'ok', what: 'Antigravity: the `sashido` server is added. It signs in from /mcp inside it.' }
+      : { level: 'fail', what: 'Antigravity: no `sashido` server.', fix: `Run: ${INSTALL} --antigravity` });
+  }
   if (withSkills) {
     checks.push(...skillChecks(o));
   }
