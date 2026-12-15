@@ -432,14 +432,12 @@ function installCodex(ctx: Ctx, manifest: Manifest): boolean {
     }
     const result = ctx.shell.run('codex', args);
     if (result && result.status === 0) {
-      if (!ctx.withToken && !ctx.interactive) {
-        ctx.log('  One step is left, yours, in a terminal: codex mcp login sashido');
-      } else if (!ctx.withToken) {
-        ctx.log('  codex mcp login sashido');
-        const signedIn = ctx.shell.run('codex', ['mcp', 'login', 'sashido'], undefined, true);
-        ctx.log(signedIn && signedIn.status === 0
+      // Codex signs in by itself when it adds a server that asks for it: the browser opens
+      // during `codex mcp add`, also without a terminal (tried 2026-12-16), so no second step is run
+      if (!ctx.withToken) {
+        ctx.log(/logged in/i.test(result.output)
           ? '  Signed in. Start a new Codex session to use it.'
-          : '  The sign-in did not finish here. Run: codex mcp login sashido');
+          : '  If the browser did not open to sign in, run: codex mcp login sashido');
       }
       return true;
     }

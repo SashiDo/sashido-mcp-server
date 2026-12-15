@@ -169,7 +169,9 @@ describe("install", () => {
   it("connects Codex by sign-in when its command is there", () => {
     install(["codex"], options());
     expect(ran).toContain(`codex mcp add sashido --url ${MCP_URL}`);
-    expect(ran).toContain("codex mcp login sashido");
+    // adding it is what signs in: no second command is run
+    expect(ran.join("\n")).not.toMatch(/codex mcp login/);
+    expect(lines.join("\n")).toMatch(/codex mcp login sashido/);
   });
 
   it("connects Cursor with the token read from the environment when one is set, keeping the servers already there", () => {
