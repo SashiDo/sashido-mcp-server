@@ -83,6 +83,7 @@ npx @sashido/mcp-server@latest install
 - Claude Code gets the SashiDo plugin; it then asks for your token once and keeps it in secure storage (`/plugin configure sashido@sashido`).
 - Cursor and Codex read the token from the environment variable `SASHIDO_ACCESS_TOKEN`; put it in your shell profile.
 - The command never asks for the token and never writes it to a file.
+- **Staying current.** Your assistant tells you when newer SashiDo skills or a newer server are out, and what to run. A server that runs on your machine asks `https://mcp.sashido.io/health` once at its start which version is out (no token is sent); `SASHIDO_NO_UPDATE_CHECK=1` turns that off. The hosted server is always the newest.
 - Run it again to update. `doctor` checks the whole setup (the server, your token, each editor, the skills) and says what to do about anything that is off. `install --dry-run` shows what it would do, `uninstall` removes exactly what it wrote. `--claude`, `--cursor`, `--codex` pick the editors.
 
 Or set a client up by hand:

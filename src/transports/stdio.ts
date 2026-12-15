@@ -5,6 +5,7 @@ import { accessFromTokenInfo, getTokenInfo, isAccessToken } from '../auth.js';
 import { appConfig } from '../config.js';
 import { createToolContext } from '../context.js';
 import { createServer } from '../server.js';
+import { updateNoteForThisCopy } from '../latest.js';
 
 const HOW_TO_GET_A_TOKEN =
   'Set SASHIDO_ACCESS_TOKEN to a SashiDo personal access token (sashido_pat_...). ' +
@@ -53,7 +54,8 @@ export async function createStdioServer(
   const info = await getTokenInfo(options.token);
   const access = narrowAccess(accessFromTokenInfo(info, true), narrow);
   return {
-    server: createServer(createToolContext(options.token, access), tools),
+    // a copy on somebody's machine: is a newer version out? (never stops the start)
+    server: createServer(createToolContext(options.token, access), tools, await updateNoteForThisCopy()),
     tools,
     user: info.user.username,
   };
