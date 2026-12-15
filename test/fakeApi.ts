@@ -15,7 +15,7 @@ export interface FakeApi {
   url: string;
   requests: RecordedRequest[];
   /** token -> what GET /tokens/current answers for it */
-  tokens: Map<string, { scopes: string[]; appIds: string[] | null }>;
+  tokens: Map<string, { scopes: string[]; appIds: string[] | null; resource?: string }>;
   /** method + path -> JSON answer (default {}); ErrorAnswer for errors; a function for answers that change */
   answers: Map<string, unknown>;
   close(): Promise<void>;
@@ -24,7 +24,7 @@ export interface FakeApi {
 /** A stand-in SashiDo API that records every request. */
 export async function startFakeApi(): Promise<FakeApi> {
   const requests: RecordedRequest[] = [];
-  const tokens = new Map<string, { scopes: string[]; appIds: string[] | null }>();
+  const tokens = new Map<string, { scopes: string[]; appIds: string[] | null; resource?: string }>();
   const answers = new Map<string, unknown>();
   const app = express();
   app.use(express.json());

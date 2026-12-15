@@ -10,6 +10,7 @@ import {
   tokenHash,
 } from "../auth.js";
 import { appConfig } from "../config.js";
+import { challenge, issuedForThisServer, resourceMetadata, RESOURCE_METADATA_PATHS } from "../oauth.js";
 import { createToolContext } from "../context.js";
 import { createServer, SERVER_NAME, SERVER_VERSION } from "../server.js";
 import {
@@ -93,6 +94,9 @@ function rateLimit(limitPerMinute: number) {
 async function contextFor(req: Request) {
   const token = bearerToken(req.headers.authorization);
   const info = await getTokenInfo(token);
+  if (!issuedForThisServer(info)) {
+    throw new AuthError("This access token was issued for another server.");
+  }
   const query = req.query as Record<string, string | undefined>;
   const access = narrowAccess(accessFromTokenInfo(info, false), {
     readOnly: query["read_only"],
@@ -102,9 +106,11 @@ async function contextFor(req: Request) {
   return { token, ctx: createToolContext(token, access) };
 }
 
-function handleError(res: Response, error: unknown, label: string): void {
+function handleError(req: Request, res: Response, error: unknown, label: string): void {
   if (error instanceof AuthError) {
-    res.setHeader("WWW-Authenticate", 'Bearer error="invalid_token"');
+    // says where to sign in: a client that can (Claude, ChatGPT, editors)
+    // starts the sign-in from this header, and only from a 401
+    res.setHeader("WWW-Authenticate", challenge(!!req.headers.authorization));
     jsonRpcError(res, error.statusCode, error.message);
     return;
   }
@@ -119,6 +125,14 @@ export function createHttpApp(): express.Express {
   if (appConfig.server.trustProxy) {
     app.set("trust proxy", true);
   }
+  // Where to sign in. Public, read by clients before they have a token,
+  // also from a browser (so before the check of origins).
+  app.get(RESOURCE_METADATA_PATHS, (_req, res) => {
+    res.header("Access-Control-Allow-Origin", "*");
+    res.header("Cache-Control", "public, max-age=3600");
+    res.json(resourceMetadata());
+  });
+
   app.use(originCheck);
 
   app.get("/health", async (_req, res) => {
@@ -154,7 +168,7 @@ export function createHttpApp(): express.Express {
       await server.connect(transport);
       await transport.handleRequest(req, res, req.body);
     } catch (error) {
-      handleError(res, error, "/mcp");
+      handleError(req, res, error, "/mcp");
     }
   });
 
@@ -192,7 +206,7 @@ export function createHttpApp(): express.Express {
       const server = createServer(ctx);
       await server.connect(transport);
     } catch (error) {
-      handleError(res, error, "/sse");
+      handleError(req, res, error, "/sse");
     }
   });
 
@@ -222,7 +236,7 @@ export function createHttpApp(): express.Express {
       }
       res.status(503).json({ error: "The SSE connection is gone. Connect again via GET /sse." });
     } catch (error) {
-      handleError(res, error, "/sse/messages");
+      handleError(req, res, error, "/sse/messages");
     }
   });
 

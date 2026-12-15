@@ -181,6 +181,8 @@ export interface TokenInfo {
   appIds: string[] | null;
   expiresAt: string | null;
   user: { objectId: string; username: string };
+  /** The server the token was issued for, when a person signed in from an application */
+  resource?: string;
 }
 
 export interface BuildLog {

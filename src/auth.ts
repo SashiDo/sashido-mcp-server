@@ -30,8 +30,8 @@ export function bearerToken(header: string | string[] | undefined): string {
   const match = /^Bearer\s+(\S+)\s*$/i.exec(value || "");
   if (!match || !isAccessToken(match[1]!)) {
     throw new AuthError(
-      "Send a SashiDo personal access token as Authorization: Bearer sashido_pat_... " +
-        "Create one in the dashboard: Account > Access Tokens.",
+      "Sign in to SashiDo from your application, or send a personal access token as " +
+        "Authorization: Bearer sashido_pat_... Create one in the dashboard: Account > Access Tokens.",
     );
   }
   return match[1]!;

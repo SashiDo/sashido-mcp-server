@@ -34,6 +34,14 @@ const envSchema = z.object({
   // requests per minute per client IP
   RATE_LIMIT_PER_MINUTE: z.coerce.number().default(300),
 
+  // Signing in from an application (OAuth). The address people type for
+  // this server, without the /mcp: clients compare it character by
+  // character with what we say here.
+  MCP_PUBLIC_URL: z.string().url().default("https://mcp.sashido.io"),
+  // who issues the tokens (the SashiDo API), exactly as it names itself;
+  // unset: SASHIDO_API_URL
+  SASHIDO_OAUTH_ISSUER: z.string().url().optional(),
+
   LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
   // Redis lets SSE connections on one instance receive the messages posted
   // to another (optional - falls back to in-memory for a single instance)
@@ -71,6 +79,12 @@ export const appConfig = {
     allowedOrigins: list(env.ALLOWED_ORIGINS),
     trustProxy: env.TRUST_PROXY === "true" || env.TRUST_PROXY === "1",
     rateLimitPerMinute: env.RATE_LIMIT_PER_MINUTE,
+  },
+  oauth: {
+    // the resource a token is asked for: this server's /mcp address
+    resource: `${env.MCP_PUBLIC_URL.replace(/\/+$/, "")}/mcp`,
+    publicUrl: env.MCP_PUBLIC_URL.replace(/\/+$/, ""),
+    issuer: (env.SASHIDO_OAUTH_ISSUER || env.SASHIDO_API_URL).replace(/\/+$/, ""),
   },
   redis: {
     url: env.REDIS_URL,

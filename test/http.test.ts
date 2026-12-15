@@ -66,11 +66,46 @@ describe("authentication", () => {
   it("needs a personal access token in the Authorization header", async () => {
     const missing = await rpc("tools/list", {});
     expect(missing.status).toBe(401);
-    expect(missing.headers.get("www-authenticate")).toMatch(/invalid_token/);
     expect((await missing.json()).error.message).toMatch(/Access Tokens/);
 
     // a dashboard session token is not accepted
-    expect((await rpc("tools/list", {}, "r:0123456789abcdef")).status).toBe(401);
+    const session = await rpc("tools/list", {}, "r:0123456789abcdef");
+    expect(session.status).toBe(401);
+    expect(session.headers.get("www-authenticate")).toMatch(/invalid_token/);
+  });
+
+  it("tells a client with no token where to sign in, on a 401", async () => {
+    const missing = await rpc("tools/list", {});
+    expect(missing.status).toBe(401);
+    const header = missing.headers.get("www-authenticate") || "";
+    expect(header).toMatch(/^Bearer /);
+    expect(header).toContain('resource_metadata="https://mcp.sashido.io/.well-known/oauth-protected-resource/mcp"');
+    expect(header).toContain('scope="account:read apps:read env:read settings:read logs:read data:read"');
+    // nothing was wrong with a token: none came
+    expect(header).not.toMatch(/invalid_token/);
+  });
+
+  it("says who issues its tokens, at both addresses clients try", async () => {
+    for (const path of ["/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-protected-resource"]) {
+      const res = await fetch(`${base}${path}`, { headers: { Origin: "https://anywhere.example" } });
+      expect(res.status).toBe(200);
+      expect(res.headers.get("access-control-allow-origin")).toBe("*");
+      const body = await res.json();
+      // exactly the address a person types, and the API as it names itself
+      expect(body.resource).toBe("https://mcp.sashido.io/mcp");
+      expect(body.authorization_servers).toEqual([api.url.replace(/\/+$/, "")]);
+      expect(body.scopes_supported).toContain("data:write");
+    }
+  });
+
+  it("takes a token a person got by signing in, when it was issued for this server", async () => {
+    api.tokens.set(token(11), { scopes: ["account:read", "data:read"], appIds: null, resource: "https://mcp.sashido.io/mcp" });
+    expect((await rpc("tools/list", {}, token(11))).status).toBe(200);
+
+    api.tokens.set(token(12), { scopes: ["account:read", "data:read"], appIds: null, resource: "https://other.example/mcp" });
+    const other = await rpc("tools/list", {}, token(12));
+    expect(other.status).toBe(401);
+    expect(other.headers.get("www-authenticate")).toMatch(/invalid_token/);
   });
 
   it("refuses tokens the API doesn't know", async () => {
