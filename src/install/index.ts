@@ -35,7 +35,7 @@ const PREFIX = 'sashido-';
 
 export interface Shell {
   /** Runs a command; `null` when the program isn't there */
-  run(command: string, args: string[], env?: Record<string, string>): { status: number | null; output: string } | null;
+  run(command: string, args: string[], env?: Record<string, string>, own?: boolean): { status: number | null; output: string } | null;
 }
 
 export interface InstallOptions {
@@ -46,6 +46,12 @@ export interface InstallOptions {
   log?: (line: string) => void;
   /** Says what would be done and changes nothing */
   dryRun?: boolean;
+  /**
+   * A person sits at this terminal (default: it is a terminal). A sign-in
+   * needs one: Claude Code refuses it otherwise (tried 2026-12-15), as
+   * when an assistant runs this command in its own shell.
+   */
+  interactive?: boolean;
   /** The environment (default: this process's): a token set there is used */
   env?: Record<string, string | undefined>;
 }
@@ -62,8 +68,9 @@ interface Manifest {
 }
 
 const realShell: Shell = {
-  run(command, args, env) {
-    const result = spawnSync(command, args, { encoding: 'utf8', env: { ...process.env, ...env }, timeout: RUN_MS });
+  // own: the program talks to the person itself (a sign-in), in this terminal
+  run(command, args, env, own) {
+    const result = spawnSync(command, args, { encoding: 'utf8', env: { ...process.env, ...env }, timeout: RUN_MS, stdio: own ? 'inherit' : 'pipe' });
     if (result.error) {
       return null;
     }
@@ -163,6 +170,8 @@ interface Ctx {
   dryRun: boolean;
   /** An access token is set in the environment: it is used, and nobody signs in */
   withToken: boolean;
+  /** A person is at this terminal, so a sign-in can be run here */
+  interactive: boolean;
 }
 
 function installClaude(ctx: Ctx, update: boolean): boolean {
@@ -191,15 +200,17 @@ function installClaude(ctx: Ctx, update: boolean): boolean {
     }
   }
   // signing in: the browser opens SashiDo, the person chooses, done
-  ctx.log(`  claude mcp login ${CLAUDE_SERVER}`);
-  if (ctx.dryRun) {
+  const inClaude = 'In Claude Code: /reload-plugins, then /mcp, choose sashido and sign in. The browser opens SashiDo and nothing has to be copied.';
+  if (ctx.dryRun || !ctx.interactive) {
+    ctx.log(`  One step is left, yours. ${inClaude}`);
     return true;
   }
-  const signedIn = ctx.shell.run('claude', ['mcp', 'login', CLAUDE_SERVER]);
+  ctx.log(`  claude mcp login ${CLAUDE_SERVER}`);
+  const signedIn = ctx.shell.run('claude', ['mcp', 'login', CLAUDE_SERVER], undefined, true);
   if (signedIn && signedIn.status === 0) {
     ctx.log('  Signed in. In a session that is already open, run /reload-plugins.');
   } else {
-    ctx.log('  The sign-in did not finish here. In Claude Code run /mcp, choose sashido and sign in: the browser opens SashiDo and nothing has to be copied.');
+    ctx.log(`  The sign-in did not finish here. ${inClaude}`);
   }
   return true;
 }
@@ -269,9 +280,11 @@ function installCodex(ctx: Ctx, manifest: Manifest): boolean {
     }
     const result = ctx.shell.run('codex', args);
     if (result && result.status === 0) {
-      if (!ctx.withToken) {
+      if (!ctx.withToken && !ctx.interactive) {
+        ctx.log('  One step is left, yours, in a terminal: codex mcp login sashido');
+      } else if (!ctx.withToken) {
         ctx.log('  codex mcp login sashido');
-        const signedIn = ctx.shell.run('codex', ['mcp', 'login', 'sashido']);
+        const signedIn = ctx.shell.run('codex', ['mcp', 'login', 'sashido'], undefined, true);
         ctx.log(signedIn && signedIn.status === 0
           ? '  Signed in. Start a new Codex session to use it.'
           : '  The sign-in did not finish here. Run: codex mcp login sashido');
@@ -318,6 +331,7 @@ function context(options: InstallOptions): Ctx {
     log: (line) => log(line.split(home).join('~')),
     dryRun: !!options.dryRun,
     withToken: !!(options.env ?? process.env)[TOKEN_ENV],
+    interactive: options.interactive ?? !!(process.stdin.isTTY && process.stdout.isTTY),
   };
 }
 

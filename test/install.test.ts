@@ -23,7 +23,7 @@ const shell: Shell = {
     return { status: 0, output: "" };
   },
 };
-const options = () => ({ home, shell, log: (l: string) => lines.push(l), env: {} as Record<string, string | undefined> });
+const options = () => ({ home, shell, log: (l: string) => lines.push(l), env: {} as Record<string, string | undefined>, interactive: true });
 // somebody who set an access token in their shell: it is used, and nobody signs in
 const withToken = () => ({ ...options(), env: { [TOKEN_ENV]: "sashido_pat_abcdefghijklmnopqrstuvwxyz0123456789" } });
 const everything = () => lines.join("\n") + ran.join("\n") + JSON.stringify(readTree(home));
@@ -86,6 +86,13 @@ describe("install", () => {
     const config = JSON.parse(readFileSync(join(home, ".cursor", "mcp.json"), "utf8"));
     expect(config.mcpServers.sashido).toEqual({ url: MCP_URL });
     expect(lines.join("\n")).toMatch(/Needs login/);
+  });
+
+  it("run by an assistant in its own shell, it does not try a sign-in and says the one step that is left", () => {
+    install(["claude", "codex"], { ...options(), interactive: false });
+    expect(ran.join("\n")).not.toMatch(/mcp login/);
+    expect(lines.join("\n")).toMatch(/One step is left, yours\. In Claude Code: \/reload-plugins, then \/mcp, choose sashido and sign in/);
+    expect(lines.join("\n")).toMatch(/codex mcp login sashido/);
   });
 
   it("connects Codex by sign-in when its command is there", () => {
