@@ -1,0 +1,29 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "sashido",
+  "displayName": "SashiDo",
+  "description": "A managed backend your assistant can create, deploy and debug: database, users and sign-in, realtime, push notifications, files and cloud code.",
+  "version": "0.7.0",
+  "logo": "assets/icon.png",
+  "suggestedPrompts": [
+    "Create a backend for my app on SashiDo",
+    "Check my SashiDo app before launch",
+    "Why is my SashiDo app slow?"
+  ],
+  "author": {
+    "name": "SashiDo",
+    "url": "https://www.sashido.io"
+  },
+  "homepage": "https://www.sashido.io/en/docs/developers/mcp",
+  "repository": "https://github.com/sashido/sashido-mcp-server",
+  "license": "MIT",
+  "keywords": [
+    "backend",
+    "database",
+    "parse-server",
+    "baas",
+    "auth",
+    "push-notifications",
+    "realtime"
+  ]
+}

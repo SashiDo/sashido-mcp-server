@@ -296,6 +296,16 @@ export function isToolAllowed(
   return true;
 }
 
+// words that keep their own spelling in a title
+const TITLE_WORDS: Record<string, string> = { env: "environment", var: "variable", vars: "variables", acl: "ACL", clp: "CLP", url: "URL", ha: "high availability", id: "ID", mcp: "MCP", api: "API", ios: "iOS", graphql: "GraphQL" };
+
+/** "get_app_advice" as "Get app advice" */
+export function titleOf(name: string): string {
+  const words = name.split("_").map((w) => TITLE_WORDS[w] ?? w);
+  const text = words.join(" ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 /** MCP annotations, so clients can ask before changes and deletions */
 export function annotationsFor(name: string): ToolAnnotations {
   const policy = TOOL_POLICY[name];
@@ -303,6 +313,8 @@ export function annotationsFor(name: string): ToolAnnotations {
     throw new Error(`Tool ${name} has no access policy`);
   }
   return {
+    // a name a person can read: the directories of Claude and ChatGPT ask for one on every tool
+    title: titleOf(name),
     readOnlyHint: policy.kind === "read",
     destructiveHint: policy.kind === "destructive",
     // these act on SashiDo, not on an open-ended world

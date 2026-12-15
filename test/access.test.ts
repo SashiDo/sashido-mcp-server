@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Access, TOOL_POLICY, isToolAllowed, narrowAccess } from "../src/access.js";
+import { Access, TOOL_POLICY, annotationsFor, isToolAllowed, narrowAccess, titleOf } from "../src/access.js";
 import { createToolContext } from "../src/context.js";
 import { createServer } from "../src/server.js";
 
@@ -87,5 +87,17 @@ describe("tokens limited to some apps", () => {
     const narrowed = narrowAccess({ ...base, appIds: null }, { apps: "app1" });
     expect(isToolAllowed("create_app", "apps", narrowed)).toBe(false);
     expect(isToolAllowed("update_app_name", "apps", { ...base, appIds: ["app1"] })).toBe(true);
+  });
+
+  it("gives every tool a title a person can read, and the three hints as plain true or false", () => {
+    expect(titleOf("get_app_advice")).toBe("Get app advice");
+    expect(titleOf("set_env_var")).toBe("Set environment variable");
+    Object.keys(TOOL_POLICY).forEach((name) => {
+      const a = annotationsFor(name);
+      expect(a.title && a.title.length > 3 && a.title.indexOf("_") === -1).toBe(true);
+      expect([typeof a.readOnlyHint, typeof a.destructiveHint, typeof a.openWorldHint]).toEqual(["boolean", "boolean", "boolean"]);
+      // a tool that only reads never claims to destroy
+      expect(a.readOnlyHint && a.destructiveHint).toBe(false);
+    });
   });
 });

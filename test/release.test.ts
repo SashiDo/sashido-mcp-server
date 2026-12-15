@@ -14,6 +14,7 @@ const lock = read("package-lock.json");
 const server = read("server.json");
 const claudePlugin = read("plugins/sashido/.claude-plugin/plugin.json");
 const cursorPlugin = read(".cursor-plugin/plugin.json");
+const antigravityPlugin = read("plugins/sashido/.antigravity-plugin/plugin.json");
 
 describe("what a release publishes", () => {
   it("has one version everywhere", () => {
@@ -24,6 +25,7 @@ describe("what a release publishes", () => {
     expect(server.packages.map((p: { version: string }) => p.version)).toEqual([SERVER_VERSION]);
     expect(claudePlugin.version).toBe(SERVER_VERSION);
     expect(cursorPlugin.version).toBe(SERVER_VERSION);
+    expect(antigravityPlugin.version).toBe(SERVER_VERSION);
     // the skills say their version, and the server's instructions the current one
     expect(readFileSync(new URL("../plugins/sashido/skills/backend/SKILL.md", import.meta.url), "utf8")).toContain(
       `These skills are version ${SERVER_VERSION}.`,
@@ -46,6 +48,8 @@ describe("what a release publishes", () => {
     // Claude Code signs in to the server: the plugin holds no token and asks for none
     expect(claudePlugin.userConfig).toBeUndefined();
     expect(claudePlugin.mcpServers.sashido).toEqual({ type: "http", url: "https://mcp.sashido.io/mcp" });
+    // and for Antigravity: its bundle sits beside the Claude one
+    expect(read("plugins/sashido/mcp_config.json").mcpServers.sashido).toEqual({ url: "https://mcp.sashido.io/mcp" });
     // the same for Grok Build (ex. Cursor): the address alone, and it signs in
     expect(read("mcp.json").mcpServers.sashido).toEqual({ url: "https://mcp.sashido.io/mcp" });
     expect(cursorPlugin.variables).toBeUndefined();
