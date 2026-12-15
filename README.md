@@ -176,7 +176,7 @@ A client only sees the tools its token and options allow. The SashiDo API checks
 
 ## Tools
 
-127 tools in these groups (the names are what `features` takes):
+128 tools in these groups (the names are what `features` takes):
 
 | Group | Tools |
 |---|---|
