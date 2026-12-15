@@ -59,6 +59,8 @@ export const TOOL_POLICY: Record<string, ToolPolicy> = {
   contact_support: write("support:write"),
   // what the person thinks, passed on to the team: not a ticket, no answer promised
   send_feedback: write("apps:read"),
+  // where and how something is done in the Dashboard: the guides that come with the server
+  dashboard_guide: read("account:read"),
   // builds and deployments
   list_builds: read("apps:read"),
   get_build_log: read("apps:read"),
