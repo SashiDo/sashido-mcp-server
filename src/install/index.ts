@@ -21,7 +21,7 @@ import { SERVER_VERSION } from '../version.js';
 
 export const MCP_URL = 'https://mcp.sashido.io/mcp';
 export const TOKEN_ENV = 'SASHIDO_ACCESS_TOKEN';
-export const EDITORS = ['claude', 'cursor', 'codex', 'vscode'] as const;
+export const EDITORS = ['claude', 'cursor', 'codex', 'vscode', 'zed'] as const;
 export type Editor = (typeof EDITORS)[number];
 
 const MARKETPLACE = 'sashido/sashido-mcp-server';
@@ -66,6 +66,8 @@ interface Manifest {
   mcp: string[];
   /** Codex's config, when the section was appended by this command */
   codexConfig?: string;
+  /** Zed's settings, when the server was put there by this command */
+  zedSettings?: string;
   editors: Editor[];
 }
 
@@ -90,7 +92,7 @@ const manifestPath = (home: string) => join(home, '.sashido', 'agents.json');
 function readManifest(home: string): Manifest {
   try {
     const m = JSON.parse(readFileSync(manifestPath(home), 'utf8')) as Partial<Manifest>;
-    return { version: m.version ?? '', skills: m.skills ?? [], mcp: m.mcp ?? [], editors: m.editors ?? [], codexConfig: m.codexConfig };
+    return { version: m.version ?? '', skills: m.skills ?? [], mcp: m.mcp ?? [], editors: m.editors ?? [], codexConfig: m.codexConfig, zedSettings: m.zedSettings };
   } catch {
     return { version: '', skills: [], mcp: [], editors: [] };
   }
@@ -101,7 +103,15 @@ export function detectEditors(home: string, shell: Shell, vscode?: string | null
   const has = (program: string, folder: string) =>
     existsSync(join(home, folder)) || shell.run(program, ['--version']) !== null;
   const code = vscode === undefined ? vscodeCommand(home) : vscode;
-  return EDITORS.filter((e) => (e === 'vscode' ? !!code : has(e, e === 'claude' ? '.claude' : e === 'cursor' ? '.cursor' : '.codex')));
+  return EDITORS.filter((e) => {
+    if (e === 'vscode') {
+      return !!code;
+    }
+    if (e === 'zed') {
+      return existsSync(dirname(zedSettingsFile(home)));
+    }
+    return has(e, e === 'claude' ? '.claude' : e === 'cursor' ? '.cursor' : '.codex');
+  });
 }
 
 /**
@@ -130,6 +140,47 @@ export function vscodeCommand(home: string): string | null {
     }
   }
   return null;
+}
+
+/** Zed's own settings file */
+export function zedSettingsFile(home: string): string {
+  return process.platform === 'win32'
+    ? join(process.env.APPDATA ?? join(home, 'AppData', 'Roaming'), 'Zed', 'settings.json')
+    : join(home, '.config', 'zed', 'settings.json');
+}
+
+/** The server as it stands in Zed's settings, with the indent of where it goes */
+export const zedEntry = (indent: string) => `${indent}"sashido": {\n${indent}  "url": "${MCP_URL}"\n${indent}}`;
+
+/**
+ * Zed's settings with the server put in, or null when it is there already
+ * or the file has no place for it. The file is text with comments (people
+ * keep notes in it), so the server is written into the text where it
+ * belongs and nothing else is touched: it is never parsed and rewritten.
+ */
+export function zedWithServer(text: string): string | null {
+  const servers = /"context_servers"\s*:\s*\{/.exec(text);
+  if (servers) {
+    const rest = text.slice(servers.index + servers[0].length);
+    if (/^\s*"sashido"\s*:/.test(rest) || /[{,]\s*"sashido"\s*:\s*\{/.test(rest.slice(0, rest.indexOf('\n  }') === -1 ? rest.length : rest.indexOf('\n  }')))) {
+      return null;
+    }
+    const empty = /^\s*\}/.test(rest);
+    const at = servers.index + servers[0].length;
+    return `${text.slice(0, at)}\n${zedEntry('    ')}${empty ? '\n  ' : ','}${empty ? rest.replace(/^\s*/, '') : rest}`;
+  }
+  if (!text.trim()) {
+    return `{\n  "context_servers": {\n${zedEntry('    ')}\n  }\n}\n`;
+  }
+  // the object's own opening brace: the first one that starts a line (comments stand above it)
+  const open = /^\s*\{/m.exec(text);
+  if (!open) {
+    return null;
+  }
+  const at = open.index + open[0].length;
+  const rest = text.slice(at);
+  const empty = /^\s*\}/.test(rest);
+  return `${text.slice(0, at)}\n  "context_servers": {\n${zedEntry('    ')}\n  }${empty ? '\n' : ','}${empty ? rest.replace(/^\s*/, '') : rest}`;
 }
 
 /** Where VS Code keeps the servers of the user profile */
@@ -328,6 +379,34 @@ function installVsCode(ctx: Ctx, manifest: Manifest): boolean {
   return true;
 }
 
+/**
+ * Zed: the server goes into its settings with the address alone; Zed asks
+ * to sign in when the server starts (tried 2026-12-15: "Authorization
+ * Successful"). Always by sign-in. Zed has no command for it.
+ */
+function installZed(ctx: Ctx, manifest: Manifest): boolean {
+  ctx.log('Zed: the connection');
+  const file = zedSettingsFile(ctx.home);
+  const text = existsSync(file) ? readFileSync(file, 'utf8') : '';
+  const next = zedWithServer(text);
+  if (next === null) {
+    if (/"sashido"\s*:/.test(text)) {
+      ctx.log(`  kept the "sashido" server already in ${file}`);
+      return true;
+    }
+    ctx.log(`  ${file} has no place we can find for it. In Zed: the agent panel's menu, Add Server, Add Remote Server, and give ${MCP_URL}`);
+    return false;
+  }
+  ctx.log(`  server "sashido" in ${file}`);
+  if (!ctx.dryRun) {
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, next);
+    manifest.zedSettings = file;
+  }
+  ctx.log('  One step is left, yours. In Zed: open the agent panel. It asks to sign in, the browser opens SashiDo, and nothing has to be copied.');
+  return true;
+}
+
 /** What this command appends to Codex's config when its own command isn't there */
 export const CODEX_SECTION = `
 # SashiDo MCP server (added by "npx @sashido/mcp-server install")
@@ -426,6 +505,8 @@ export function install(editors: Editor[], options: InstallOptions = {}): { done
       ok = installCursor(ctx, manifest);
     } else if (editor === 'vscode') {
       ok = installVsCode(ctx, manifest);
+    } else if (editor === 'zed') {
+      ok = installZed(ctx, manifest);
     } else {
       ok = installCodex(ctx, manifest);
     }
@@ -473,6 +554,19 @@ export function uninstall(options: InstallOptions = {}): void {
       }
     } catch {
       ctx.log(`left ${file} alone: it can't be read`);
+    }
+  }
+  if (manifest.zedSettings && existsSync(manifest.zedSettings)) {
+    const text = readFileSync(manifest.zedSettings, 'utf8');
+    // only as it was written: a server the person changed since is theirs
+    const ours = [`\n${zedEntry('    ')},`, `\n${zedEntry('    ')}`].find((block) => text.indexOf(block) !== -1);
+    if (ours) {
+      ctx.log(`removed server "sashido" from ${manifest.zedSettings}`);
+      if (!ctx.dryRun) {
+        writeFileSync(manifest.zedSettings, text.replace(ours, ''));
+      }
+    } else {
+      ctx.log(`left ${manifest.zedSettings} alone: the server was changed since it was added`);
     }
   }
   if (manifest.editors.indexOf('claude') !== -1) {
@@ -523,7 +617,7 @@ const USAGE = `Usage: npx @sashido/mcp-server@latest <command> [options]
   status      Show what this command installed.
 
 Options for install and doctor:
-  --claude --cursor --codex --vscode   Only these editors (default: the ones found on this machine)
+  --claude --cursor --codex --vscode --zed   Only these editors (default: the ones found on this machine)
 
 Options for install:
   --dry-run                   Say what would be done, change nothing
@@ -562,7 +656,7 @@ export async function runCommand(argv: string[], options: InstallOptions = {}): 
   const asked = EDITORS.filter((e) => argv.indexOf(`--${e}`) !== -1);
   const editors = asked.length ? asked : detectEditors(ctx.home, ctx.shell, ctx.vscode);
   if (!editors.length) {
-    ctx.log('No Claude Code, Grok Build (ex. Cursor), Codex or VS Code was found on this machine. Name one: --claude, --cursor, --codex or --vscode.');
+    ctx.log('No Claude Code, Grok Build (ex. Cursor), Codex, VS Code or Zed was found on this machine. Name one: --claude, --cursor, --codex, --vscode or --zed.');
     process.exitCode = 1;
     return true;
   }

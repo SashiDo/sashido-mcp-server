@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFil
 import { tmpdir } from "os";
 import { join } from "path";
 import { beforeEach, describe, expect, it } from "vitest";
-import { MCP_URL, Shell, TOKEN_ENV, bundledSkillsDir, install, runCommand, standaloneSkill, status, uninstall } from "../src/install/index.js";
+import { MCP_URL, Shell, TOKEN_ENV, bundledSkillsDir, install, runCommand, standaloneSkill, status, uninstall, zedSettingsFile, zedWithServer } from "../src/install/index.js";
 import { SERVER_VERSION } from "../src/version.js";
 
 // The installer writes into a person's home folder and runs their editors'
@@ -109,6 +109,50 @@ describe("install", () => {
     expect(failed).toEqual(["vscode"]);
     expect(ran).toEqual([]);
     expect(lines.join("\n")).toMatch(/MCP: Add Server/);
+  });
+
+  describe("Zed's settings are text with comments: the server is written in, nothing else is touched", () => {
+    const mine = '// my notes on these settings\n{\n  // the theme I like\n  "theme": "One Dark",\n  "vim_mode": true\n}\n';
+
+    it("adds the servers' section after the opening brace, keeping every comment", () => {
+      const out = zedWithServer(mine)!;
+      expect(out).toContain("// my notes on these settings");
+      expect(out).toContain('// the theme I like\n  "theme": "One Dark"');
+      expect(out).toContain(`"context_servers": {\n    "sashido": {\n      "url": "${MCP_URL}"\n    }\n  },`);
+      // still one object, by a reader that knows comments
+      expect(JSON.parse(out.replace(/^\s*\/\/.*$/gm, "")).context_servers.sashido).toEqual({ url: MCP_URL });
+    });
+
+    it("puts it first among the servers that are there", () => {
+      const out = zedWithServer('{\n  "context_servers": {\n    "other": { "url": "https://example.com/mcp" }\n  }\n}\n')!;
+      const parsed = JSON.parse(out);
+      expect(Object.keys(parsed.context_servers)).toEqual(["sashido", "other"]);
+    });
+
+    it("works with an empty section, an empty object and no file", () => {
+      expect(JSON.parse(zedWithServer('{\n  "context_servers": {}\n}\n')!).context_servers.sashido).toEqual({ url: MCP_URL });
+      expect(JSON.parse(zedWithServer("{}")!).context_servers.sashido).toEqual({ url: MCP_URL });
+      expect(JSON.parse(zedWithServer("")!).context_servers.sashido).toEqual({ url: MCP_URL });
+    });
+
+    it("leaves alone a sashido server that is there", () => {
+      expect(zedWithServer('{\n  "context_servers": {\n    "sashido": {\n      "url": "http://mine"\n    }\n  }\n}')).toBeNull();
+    });
+
+    it("install writes it, says the step that is left, and uninstall takes out exactly that", () => {
+      const file = zedSettingsFile(home);
+      mkdirSync(join(file, ".."), { recursive: true });
+      writeFileSync(file, mine);
+      const { done } = install(["zed"], options());
+      expect(done).toEqual(["zed"]);
+      expect(readFileSync(file, "utf8")).toContain('"sashido"');
+      expect(lines.join("\n")).toMatch(/open the agent panel/);
+      install(["zed"], options());
+      expect(readFileSync(file, "utf8").split('"sashido"').length).toBe(2);
+      uninstall(options());
+      expect(readFileSync(file, "utf8")).not.toContain("sashido");
+      expect(readFileSync(file, "utf8")).toContain("// the theme I like");
+    });
   });
 
   it("connects Codex by sign-in when its command is there", () => {

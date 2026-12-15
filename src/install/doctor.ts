@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { SERVER_VERSION } from '../version.js';
 import { compareVersions } from '../upgrade/versions.js';
-import { Editor, MCP_URL, TOKEN_ENV, Shell, detectEditors, vscodeMcpFile } from './index.js';
+import { Editor, MCP_URL, TOKEN_ENV, Shell, detectEditors, vscodeMcpFile, zedSettingsFile } from './index.js';
 
 /**
  * `npx @sashido/mcp-server doctor`: checks the whole setup from end to end
@@ -149,6 +149,14 @@ function vscodeChecks(o: DoctorOptions): Check[] {
   return [{ level: 'fail', what: 'VS Code: no `sashido` server in the user profile.', fix: `Run: ${INSTALL} --vscode` }];
 }
 
+function zedChecks(o: DoctorOptions): Check[] {
+  const file = zedSettingsFile(o.home);
+  if (existsSync(file) && /"context_servers"[\s\S]*"sashido"\s*:/.test(readFileSync(file, 'utf8'))) {
+    return [{ level: 'ok', what: 'Zed: the `sashido` server is in its settings. It signs in when the agent panel is opened.' }];
+  }
+  return [{ level: 'fail', what: 'Zed: no `sashido` server in its settings.', fix: `Run: ${INSTALL} --zed` }];
+}
+
 function skillChecks(o: DoctorOptions): Check[] {
   const entry = join(o.home, '.agents', 'skills', 'sashido-backend', 'SKILL.md');
   if (!existsSync(entry)) {
@@ -180,6 +188,9 @@ export async function doctor(o: DoctorOptions): Promise<boolean> {
   }
   if (editors.indexOf('vscode') !== -1) {
     checks.push(...vscodeChecks(o));
+  }
+  if (editors.indexOf('zed') !== -1) {
+    checks.push(...zedChecks(o));
   }
   if (others) {
     checks.push(...skillChecks(o));
