@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { SERVER_VERSION } from '../version.js';
 import { compareVersions } from '../upgrade/versions.js';
-import { Editor, MCP_URL, TOKEN_ENV, Shell, detectEditors } from './index.js';
+import { Editor, MCP_URL, TOKEN_ENV, Shell, detectEditors, vscodeMcpFile } from './index.js';
 
 /**
  * `npx @sashido/mcp-server doctor`: checks the whole setup from end to end
@@ -30,6 +30,8 @@ export interface DoctorOptions {
   log: (line: string) => void;
   /** Only these editors; default: the ones found on the machine */
   only?: Editor[];
+  /** VS Code's own `code` command; null: there is none (default: looked for) */
+  vscode?: string | null;
 }
 
 const INSTALL = 'npx @sashido/mcp-server@latest install';
@@ -135,6 +137,18 @@ function codexChecks(o: DoctorOptions): Check[] {
   return [{ level: 'fail', what: 'Codex: no [mcp_servers.sashido] section in ~/.codex/config.toml.', fix: `Run: ${INSTALL} --codex` }];
 }
 
+function vscodeChecks(o: DoctorOptions): Check[] {
+  try {
+    const servers = (JSON.parse(readFileSync(vscodeMcpFile(o.home), 'utf8')) as { servers?: Record<string, unknown> }).servers ?? {};
+    if (servers.sashido) {
+      return [{ level: 'ok', what: 'VS Code: the `sashido` server is in the user profile. It signs in when it is started ("MCP: List Servers").' }];
+    }
+  } catch {
+    // no file, or not JSON: the same advice
+  }
+  return [{ level: 'fail', what: 'VS Code: no `sashido` server in the user profile.', fix: `Run: ${INSTALL} --vscode` }];
+}
+
 function skillChecks(o: DoctorOptions): Check[] {
   const entry = join(o.home, '.agents', 'skills', 'sashido-backend', 'SKILL.md');
   if (!existsSync(entry)) {
@@ -149,7 +163,7 @@ function skillChecks(o: DoctorOptions): Check[] {
 
 /** Runs every check and prints them; `true` when nothing failed */
 export async function doctor(o: DoctorOptions): Promise<boolean> {
-  const editors = o.only && o.only.length ? o.only : detectEditors(o.home, o.shell);
+  const editors = o.only && o.only.length ? o.only : detectEditors(o.home, o.shell, o.vscode);
   const others = editors.indexOf('cursor') !== -1 || editors.indexOf('codex') !== -1;
   const checks: Check[] = [...(await serverChecks(o))];
   if (!editors.length) {
@@ -163,6 +177,9 @@ export async function doctor(o: DoctorOptions): Promise<boolean> {
   }
   if (editors.indexOf('codex') !== -1) {
     checks.push(...codexChecks(o));
+  }
+  if (editors.indexOf('vscode') !== -1) {
+    checks.push(...vscodeChecks(o));
   }
   if (others) {
     checks.push(...skillChecks(o));

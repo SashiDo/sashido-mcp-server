@@ -23,7 +23,7 @@ const shell: Shell = {
     return { status: 0, output: "" };
   },
 };
-const options = () => ({ home, shell, log: (l: string) => lines.push(l), env: {} as Record<string, string | undefined>, interactive: true });
+const options = () => ({ home, shell, log: (l: string) => lines.push(l), env: {} as Record<string, string | undefined>, interactive: true, vscode: null as string | null });
 // somebody who set an access token in their shell: it is used, and nobody signs in
 const withToken = () => ({ ...options(), env: { [TOKEN_ENV]: "sashido_pat_abcdefghijklmnopqrstuvwxyz0123456789" } });
 const everything = () => lines.join("\n") + ran.join("\n") + JSON.stringify(readTree(home));
@@ -93,6 +93,22 @@ describe("install", () => {
     expect(ran.join("\n")).not.toMatch(/mcp login/);
     expect(lines.join("\n")).toMatch(/One step is left, yours\. In Claude Code: \/reload-plugins, then \/mcp, choose sashido and sign in/);
     expect(lines.join("\n")).toMatch(/codex mcp login sashido/);
+  });
+
+  it("gives VS Code the server with VS Code's own command, the address alone, and says the step that is left", () => {
+    present = ["/vs/code"];
+    const { done } = install(["vscode"], { ...options(), vscode: "/vs/code" });
+    expect(done).toEqual(["vscode"]);
+    expect(ran).toEqual([`/vs/code --add-mcp {"name":"sashido","type":"http","url":"${MCP_URL}"}`]);
+    expect(lines.join("\n")).toMatch(/MCP: List Servers/);
+    expect(lines.join("\n")).not.toMatch(/token/i);
+  });
+
+  it("does not take VS Code for found when only another editor's `code` is there", () => {
+    const { failed } = install(["vscode"], options());
+    expect(failed).toEqual(["vscode"]);
+    expect(ran).toEqual([]);
+    expect(lines.join("\n")).toMatch(/MCP: Add Server/);
   });
 
   it("connects Codex by sign-in when its command is there", () => {

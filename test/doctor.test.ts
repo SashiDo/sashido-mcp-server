@@ -30,7 +30,7 @@ const fakeFetch = (async (url: string, init?: RequestInit) => {
   asked.push({ url: String(url), auth });
   return String(url).endsWith("/health") ? health() : tools(auth ?? "");
 }) as unknown as typeof fetch;
-const run = (env: Record<string, string | undefined> = {}) => doctor({ home, shell, env, fetch: fakeFetch, log: (l) => lines.push(l) });
+const run = (env: Record<string, string | undefined> = {}) => doctor({ home, shell, env, fetch: fakeFetch, log: (l) => lines.push(l), vscode: null });
 const out = () => lines.join("\n");
 
 beforeEach(() => {
@@ -85,7 +85,7 @@ describe("doctor", () => {
   it("checks only the editors named, whatever else is on the machine", async () => {
     mkdirSync(join(home, ".cursor"));
     mkdirSync(join(home, ".codex"));
-    expect(await doctor({ home, shell, env: {}, fetch: fakeFetch, log: (l) => lines.push(l), only: ["claude"] })).toBe(true);
+    expect(await doctor({ home, shell, env: {}, fetch: fakeFetch, log: (l) => lines.push(l), only: ["claude"], vscode: null })).toBe(true);
     expect(out()).toMatch(/Claude Code: the SashiDo plugin is installed/);
     expect(out()).not.toMatch(/Cursor|Codex: /);
     expect(out()).toMatch(/Everything is in place/);

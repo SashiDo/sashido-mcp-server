@@ -1,5 +1,5 @@
 import { spawnSync } from 'child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'fs';
 import { homedir } from 'os';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
@@ -21,7 +21,7 @@ import { SERVER_VERSION } from '../version.js';
 
 export const MCP_URL = 'https://mcp.sashido.io/mcp';
 export const TOKEN_ENV = 'SASHIDO_ACCESS_TOKEN';
-export const EDITORS = ['claude', 'cursor', 'codex'] as const;
+export const EDITORS = ['claude', 'cursor', 'codex', 'vscode'] as const;
 export type Editor = (typeof EDITORS)[number];
 
 const MARKETPLACE = 'sashido/sashido-mcp-server';
@@ -52,6 +52,8 @@ export interface InstallOptions {
    * when an assistant runs this command in its own shell.
    */
   interactive?: boolean;
+  /** VS Code's own `code` command; null: there is none (default: looked for) */
+  vscode?: string | null;
   /** The environment (default: this process's): a token set there is used */
   env?: Record<string, string | undefined>;
 }
@@ -95,10 +97,50 @@ function readManifest(home: string): Manifest {
 }
 
 /** Which of the editors look installed for this user */
-export function detectEditors(home: string, shell: Shell): Editor[] {
+export function detectEditors(home: string, shell: Shell, vscode?: string | null): Editor[] {
   const has = (program: string, folder: string) =>
     existsSync(join(home, folder)) || shell.run(program, ['--version']) !== null;
-  return EDITORS.filter((e) => has(e, e === 'claude' ? '.claude' : e === 'cursor' ? '.cursor' : '.codex'));
+  const code = vscode === undefined ? vscodeCommand(home) : vscode;
+  return EDITORS.filter((e) => (e === 'vscode' ? !!code : has(e, e === 'claude' ? '.claude' : e === 'cursor' ? '.cursor' : '.codex')));
+}
+
+/**
+ * VS Code's own `code` command, or null. Not simply `code` on the path:
+ * Cursor installs a `code` of its own under that name (seen 2026-12-15),
+ * so the application is looked for first, and a `code` that leads into
+ * another editor is not taken.
+ */
+export function vscodeCommand(home: string): string | null {
+  const inApp = 'Visual Studio Code.app/Contents/Resources/app/bin/code';
+  for (const candidate of [join('/Applications', inApp), join(home, 'Applications', inApp)]) {
+    if (existsSync(candidate)) {
+      return candidate;
+    }
+  }
+  for (const dir of (process.env.PATH ?? '').split(process.platform === 'win32' ? ';' : ':')) {
+    for (const name of process.platform === 'win32' ? ['code.cmd'] : ['code']) {
+      const candidate = join(dir, name);
+      try {
+        if (existsSync(candidate) && !/cursor|windsurf|grok/i.test(realpathSync(candidate))) {
+          return candidate;
+        }
+      } catch {
+        // a link that leads nowhere
+      }
+    }
+  }
+  return null;
+}
+
+/** Where VS Code keeps the servers of the user profile */
+export function vscodeMcpFile(home: string): string {
+  if (process.platform === 'darwin') {
+    return join(home, 'Library', 'Application Support', 'Code', 'User', 'mcp.json');
+  }
+  if (process.platform === 'win32') {
+    return join(process.env.APPDATA ?? join(home, 'AppData', 'Roaming'), 'Code', 'User', 'mcp.json');
+  }
+  return join(home, '.config', 'Code', 'User', 'mcp.json');
 }
 
 /**
@@ -172,6 +214,8 @@ interface Ctx {
   withToken: boolean;
   /** A person is at this terminal, so a sign-in can be run here */
   interactive: boolean;
+  /** VS Code's own `code` command, or null */
+  vscode: string | null;
 }
 
 function installClaude(ctx: Ctx, update: boolean): boolean {
@@ -255,6 +299,35 @@ function installCursor(ctx: Ctx, manifest: Manifest): boolean {
   return true;
 }
 
+/**
+ * VS Code: its own command adds the server to the user profile, with the
+ * address alone; VS Code signs in when the server is started (tried
+ * 2026-12-15: 108 tools after the sign-in). Always by sign-in: a token in
+ * the environment is not used here.
+ */
+function installVsCode(ctx: Ctx, manifest: Manifest): boolean {
+  ctx.log('VS Code: the connection');
+  if (!ctx.vscode) {
+    ctx.log('  VS Code\'s own `code` command was not found. In VS Code run "MCP: Add Server", choose HTTP and give ' + MCP_URL);
+    return false;
+  }
+  const entry = JSON.stringify({ name: 'sashido', type: 'http', url: MCP_URL });
+  ctx.log(`  code --add-mcp '${entry}'`);
+  if (!ctx.dryRun) {
+    const result = ctx.shell.run(ctx.vscode, ['--add-mcp', entry]);
+    if (!result || result.status !== 0) {
+      ctx.log(`  It failed${result ? `:\n${result.output}` : ''}`);
+      return false;
+    }
+    const file = vscodeMcpFile(ctx.home);
+    if (manifest.mcp.indexOf(file) === -1) {
+      manifest.mcp.push(file);
+    }
+  }
+  ctx.log('  One step is left, yours. In VS Code: the Command Palette, "MCP: List Servers", sashido, Start Server. It asks to sign in, the browser opens SashiDo, and nothing has to be copied.');
+  return true;
+}
+
 /** What this command appends to Codex's config when its own command isn't there */
 export const CODEX_SECTION = `
 # SashiDo MCP server (added by "npx @sashido/mcp-server install")
@@ -332,6 +405,7 @@ function context(options: InstallOptions): Ctx {
     dryRun: !!options.dryRun,
     withToken: !!(options.env ?? process.env)[TOKEN_ENV],
     interactive: options.interactive ?? !!(process.stdin.isTTY && process.stdout.isTTY),
+    vscode: options.vscode === undefined ? vscodeCommand(home) : options.vscode,
   };
 }
 
@@ -350,6 +424,8 @@ export function install(editors: Editor[], options: InstallOptions = {}): { done
       ok = installClaude(ctx, manifest.editors.indexOf('claude') !== -1);
     } else if (editor === 'cursor') {
       ok = installCursor(ctx, manifest);
+    } else if (editor === 'vscode') {
+      ok = installVsCode(ctx, manifest);
     } else {
       ok = installCodex(ctx, manifest);
     }
@@ -385,11 +461,13 @@ export function uninstall(options: InstallOptions = {}): void {
   }
   for (const file of manifest.mcp) {
     try {
-      const config = JSON.parse(readFileSync(file, 'utf8')) as { mcpServers?: Record<string, unknown> };
-      if (config.mcpServers && config.mcpServers.sashido) {
+      // Cursor keeps them under "mcpServers", VS Code under "servers"
+      const config = JSON.parse(readFileSync(file, 'utf8')) as { mcpServers?: Record<string, unknown>; servers?: Record<string, unknown> };
+      const holder = config.mcpServers && config.mcpServers.sashido ? config.mcpServers : config.servers && config.servers.sashido ? config.servers : null;
+      if (holder) {
         ctx.log(`removed server "sashido" from ${file}`);
         if (!ctx.dryRun) {
-          delete config.mcpServers.sashido;
+          delete holder.sashido;
           writeFileSync(file, `${JSON.stringify(config, null, 2)}\n`);
         }
       }
@@ -445,7 +523,7 @@ const USAGE = `Usage: npx @sashido/mcp-server@latest <command> [options]
   status      Show what this command installed.
 
 Options for install and doctor:
-  --claude --cursor --codex   Only these editors (default: the ones found on this machine)
+  --claude --cursor --codex --vscode   Only these editors (default: the ones found on this machine)
 
 Options for install:
   --dry-run                   Say what would be done, change nothing
@@ -482,9 +560,9 @@ export async function runCommand(argv: string[], options: InstallOptions = {}): 
     return false;
   }
   const asked = EDITORS.filter((e) => argv.indexOf(`--${e}`) !== -1);
-  const editors = asked.length ? asked : detectEditors(ctx.home, ctx.shell);
+  const editors = asked.length ? asked : detectEditors(ctx.home, ctx.shell, ctx.vscode);
   if (!editors.length) {
-    ctx.log('No Claude Code, Grok Build (ex. Cursor) or Codex was found on this machine. Name one: --claude, --cursor or --codex.');
+    ctx.log('No Claude Code, Grok Build (ex. Cursor), Codex or VS Code was found on this machine. Name one: --claude, --cursor, --codex or --vscode.');
     process.exitCode = 1;
     return true;
   }
