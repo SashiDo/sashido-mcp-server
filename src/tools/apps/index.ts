@@ -14,6 +14,15 @@ export function registerAppTools(server: ToolServer, ctx: ToolContext): void {
       const auth = getAuthFromRequest(args, extra);
       const client = new SashidoClient(auth);
       const apps = await client.listApps();
+      // A connection limited to some apps, or to none until the person
+      // allows one, sees a short or an empty list. Said here, so an empty
+      // list is not read as "this account has no apps".
+      const limited = Array.isArray(ctx.access.appIds);
+      const note = !limited
+        ? null
+        : apps.length
+          ? "This connection is limited to the apps above; the account may have more. When the person names another, ask them for it with request_app_access."
+          : "This connection works in no app yet: the person chose to be asked for each one. The account may have apps. Ask the person which app they mean, then call request_app_access with its name; they allow it in the SashiDo Dashboard.";
 
       return {
         content: [
@@ -21,6 +30,7 @@ export function registerAppTools(server: ToolServer, ctx: ToolContext): void {
             type: "text" as const,
             text: JSON.stringify(apps, null, 2),
           },
+          ...(note ? [{ type: "text" as const, text: note }] : []),
         ],
       };
     },

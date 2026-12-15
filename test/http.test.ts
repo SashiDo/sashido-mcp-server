@@ -108,6 +108,22 @@ describe("authentication", () => {
     expect(other.headers.get("www-authenticate")).toMatch(/invalid_token/);
   });
 
+  it("says so when the list of apps is empty because the person is asked for each app", async () => {
+    api.tokens.set(token(13), { scopes: ["account:read", "apps:read"], appIds: [] });
+    // the API gives such a token no app
+    const before = api.answers.get("GET /users/info");
+    api.answers.set("GET /users/info", { data: { user: {}, products: { apps: [] } } });
+    const res = await rpc("tools/call", { name: "list_apps", arguments: {} }, token(13));
+    api.answers.set("GET /users/info", before);
+    const texts = ((await res.json()).result.content as Array<{ text: string }>).map((c) => c.text);
+    expect(texts.join("\n")).toMatch(/works in no app yet/);
+    expect(texts.join("\n")).toMatch(/request_app_access/);
+
+    // a connection for all apps gets the list and nothing else
+    const all = await rpc("tools/call", { name: "list_apps", arguments: {} }, ALL_APPS);
+    expect((await all.json()).result.content.length).toBe(1);
+  });
+
   it("refuses tokens the API doesn't know", async () => {
     expect((await rpc("tools/list", {}, token(9))).status).toBe(401);
   });
