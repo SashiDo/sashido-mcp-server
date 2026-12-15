@@ -17,18 +17,5 @@
     "auth",
     "push-notifications",
     "realtime"
-  ],
-  "variables": {
-    "type": "object",
-    "properties": {
-      "SASHIDO_ACCESS_TOKEN": {
-        "type": "string",
-        "title": "SashiDo access token",
-        "description": "A personal access token from the SashiDo Dashboard: Account > Access Tokens. Read-only is the safe start."
-      }
-    },
-    "required": [
-      "SASHIDO_ACCESS_TOKEN"
-    ]
-  }
+  ]
 }

@@ -1,10 +1,7 @@
 {
   "mcpServers": {
     "sashido": {
-      "url": "https://mcp.sashido.io/mcp",
-      "headers": {
-        "Authorization": "Bearer ${SASHIDO_ACCESS_TOKEN}"
-      }
+      "url": "https://mcp.sashido.io/mcp"
     }
   }
 }
