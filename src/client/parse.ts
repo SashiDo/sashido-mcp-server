@@ -484,6 +484,25 @@ export class ParseClient {
 
   // === LOGS ===
 
+  /** One page of /scriptlog: at most 100 entries, `until` includes its own instant */
+  async getLogPage(ask: {
+    level: 'all' | 'info' | 'warn' | 'error';
+    n: number;
+    from?: string;
+    until?: string;
+    order: 'desc' | 'asc';
+  }): Promise<Array<{ timestamp: string; level: string; message: string; [key: string]: unknown }>> {
+    const params: Record<string, string | number> = { level: ask.level, n: ask.n, order: ask.order };
+    if (ask.from) {
+      params.from = ask.from;
+    }
+    if (ask.until) {
+      params.until = ask.until;
+    }
+    const response = await this.client.get<Array<{ timestamp: string; level: string; message: string; [key: string]: unknown }>>('/scriptlog', { params });
+    return Array.isArray(response.data) ? response.data : [];
+  }
+
   async getLogs(options?: {
     level?: 'info' | 'error' | 'warn' | 'debug';
     limit?: number;

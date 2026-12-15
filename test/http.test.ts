@@ -168,7 +168,7 @@ describe("tools per token", () => {
     expect(readOnly).toContain("query_objects");
 
     const logsOnly = await toolNames(FULL, "?features=logs");
-    expect(logsOnly.sort()).toEqual(["get_error_logs", "get_logs"]);
+    expect(logsOnly.sort()).toEqual(["get_error_logs", "get_logs", "send_feedback"]);
   });
 
   it("marks destructive tools for clients to confirm", async () => {
@@ -800,7 +800,7 @@ describe("advisor", () => {
       const advice = await call("get_app_advice", { appObjectId: "app1" });
       expect(advice.content[0]!.text).toMatch(/⚠️ 1 error in the last 24 hours/);
       const logs = await call("get_error_logs", { appObjectId: "app1" });
-      expect(logs.content[0]!.text).toMatch(/Error logs \(1 entries\)/);
+      expect(logs.content[0]!.text).toMatch(/Errors: 1 entries/);
     } finally {
       api.answers.set(`GET ${P}/scriptlog`, []);
     }
@@ -853,7 +853,7 @@ describe("answers that list errors", () => {
     const res = await rpc("tools/call", { name: "get_error_logs", arguments: { appObjectId: "app1" } }, FULL);
     const result = (await res.json()).result;
     expect(result.isError).toBeUndefined();
-    expect(result.content[0].text).toMatch(/Error logs \(1 entries\)/);
+    expect(result.content[0].text).toMatch(/Errors: 1 entries/);
   });
 
   it("leave out entries that say nothing", async () => {
@@ -862,6 +862,6 @@ describe("answers that list errors", () => {
       { timestamp: "2026-11-13T00:00:00Z", level: "error", message: "" },
     ]);
     const res = await rpc("tools/call", { name: "get_error_logs", arguments: { appObjectId: "app1" } }, FULL);
-    expect((await res.json()).result.content[0].text).toMatch(/Error logs \(1 entries\)/);
+    expect((await res.json()).result.content[0].text).toMatch(/Errors: 1 entries/);
   });
 });

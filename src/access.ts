@@ -36,6 +36,12 @@ export interface ToolPolicy {
   allApps?: boolean;
   /** A second scope the tool needs as well */
   also?: Scope;
+  /**
+   * Every connection has it, whatever its token may do, read-only or not,
+   * whichever groups it chose: telling SashiDo what went wrong must never
+   * be the thing a token cannot do (the owner, 2026-12-15)
+   */
+  always?: boolean;
 }
 
 const read = (scope: Scope): ToolPolicy => ({ scope, kind: "read" });
@@ -58,7 +64,7 @@ export const TOOL_POLICY: Record<string, ToolPolicy> = {
   // a request to SashiDo support in the person's name, after their yes; about an app or none
   contact_support: write("support:write"),
   // what the person thinks, passed on to the team: not a ticket, no answer promised
-  send_feedback: write("apps:read"),
+  send_feedback: { ...write("apps:read"), always: true },
   // where and how something is done in the Dashboard: the guides that come with the server
   dashboard_guide: read("account:read"),
   // builds and deployments
@@ -263,6 +269,9 @@ export function isToolAllowed(
     // every tool must be listed above; failing closed keeps a forgotten
     // tool from being exposed with unknown access
     return false;
+  }
+  if (policy.always) {
+    return true;
   }
   if (!hasScope(access.scopes, policy.scope)) {
     return false;

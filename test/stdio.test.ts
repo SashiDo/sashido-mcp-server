@@ -43,7 +43,7 @@ describe("the local server without an access token", () => {
     expect(names).not.toContain("delete_object");
 
     const logsOnly = await connect({ features: "logs" });
-    expect((await logsOnly.client.listTools()).tools.map((t) => t.name).sort()).toEqual(["get_error_logs", "get_logs"]);
+    expect((await logsOnly.client.listTools()).tools.map((t) => t.name).sort()).toEqual(["get_error_logs", "get_logs", "send_feedback"]);
   });
 
   it("refuses to start with a token that isn't one", async () => {

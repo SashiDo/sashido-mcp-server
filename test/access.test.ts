@@ -33,14 +33,16 @@ describe("tool access", () => {
   it("shows only reading tools in read-only mode", () => {
     const registered = registeredWith(access({ readOnly: true }));
     expect(registered.length).toBeGreaterThan(10);
-    registered.forEach((name) => expect(TOOL_POLICY[name]!.kind).toBe("read"));
+    // but for the one tool every connection has: telling SashiDo
+    registered.filter((name) => !TOOL_POLICY[name]!.always).forEach((name) => expect(TOOL_POLICY[name]!.kind).toBe("read"));
+    expect(registered).toContain("send_feedback");
     expect(registered).not.toContain("delete_object");
     expect(registered).toContain("query_objects");
   });
 
   it("shows only the tools of the token's scopes", () => {
     const registered = registeredWith(access({ scopes: ["logs:read"] }));
-    expect(registered.sort()).toEqual(["get_error_logs", "get_logs"]);
+    expect(registered.sort()).toEqual(["get_error_logs", "get_logs", "send_feedback"]);
   });
 
   it("keeps local file and URL uploads off remote servers", () => {
@@ -51,7 +53,7 @@ describe("tool access", () => {
 
   it("limits tools to the chosen groups", () => {
     const registered = registeredWith(access({ groups: ["logs"] }));
-    expect(registered.sort()).toEqual(["get_error_logs", "get_logs"]);
+    expect(registered.sort()).toEqual(["get_error_logs", "get_logs", "send_feedback"]);
   });
 
   it("refuses unknown tools", () => {
