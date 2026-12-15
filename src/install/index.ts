@@ -517,6 +517,13 @@ export function install(editors: Editor[], options: InstallOptions = {}): { done
     installSkills(ctx, manifest);
   }
   tokenNote(ctx, editors);
+  // Grok Build also takes in Claude Code's plugins when its own setting says so, and nothing here can read
+  // that setting. Its own entry is written all the same: SashiDo there must not depend on a switch.
+  if (editors.indexOf('cursor') !== -1 && (done.indexOf('claude') !== -1 || manifest.editors.indexOf('claude') !== -1)) {
+    ctx.log('');
+    ctx.log('Grok Build may show SashiDo twice: its own server, and the one in Claude Code\'s plugin (when "Include third-party Plugins, Skills, and other configs" is on in its settings).');
+    ctx.log('Both work. Keep one: turn the other off in its settings, under MCP.');
+  }
 
   if (!ctx.dryRun) {
     manifest.version = SERVER_VERSION;

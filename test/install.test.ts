@@ -155,6 +155,15 @@ describe("install", () => {
     });
   });
 
+  it("with Claude Code and Grok Build together, writes both and says SashiDo may show twice there", () => {
+    install(["claude", "cursor"], options());
+    expect(JSON.parse(readFileSync(join(home, ".cursor", "mcp.json"), "utf8")).mcpServers.sashido).toEqual({ url: MCP_URL });
+    expect(lines.join("\n")).toMatch(/may show SashiDo twice/);
+    lines = [];
+    install(["cursor"], { ...options(), home: mkdtempSync(join(tmpdir(), "sashido-install-")) });
+    expect(lines.join("\n")).not.toMatch(/twice/);
+  });
+
   it("connects Codex by sign-in when its command is there", () => {
     install(["codex"], options());
     expect(ran).toContain(`codex mcp add sashido --url ${MCP_URL}`);

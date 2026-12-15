@@ -186,6 +186,9 @@ export async function doctor(o: DoctorOptions): Promise<boolean> {
   if (editors.indexOf('codex') !== -1) {
     checks.push(...codexChecks(o));
   }
+  if (editors.indexOf('cursor') !== -1 && editors.indexOf('claude') !== -1) {
+    checks.push({ level: 'ok', what: 'Grok Build and Claude Code are both here: if Grok Build shows SashiDo twice (its own server and Claude Code\'s plugin), both work; turn one off in its settings, under MCP.' });
+  }
   if (editors.indexOf('vscode') !== -1) {
     checks.push(...vscodeChecks(o));
   }
