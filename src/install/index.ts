@@ -512,8 +512,10 @@ export function install(editors: Editor[], options: InstallOptions = {}): { done
     }
     (ok ? done : failed).push(editor);
   }
-  if (editors.indexOf('cursor') !== -1 || editors.indexOf('codex') !== -1) {
-    ctx.log('Grok Build and Codex: the skills');
+  // ~/.agents/skills is read by Grok Build, Codex and Zed (Zed's docs), and by VS Code for at least
+  // one of its harnesses (its reference lists it; not every harness was checked). Claude Code has its plugin.
+  if (editors.some((e) => e !== 'claude')) {
+    ctx.log('The skills, for Grok Build, Codex, Zed and VS Code');
     installSkills(ctx, manifest);
   }
   tokenNote(ctx, editors);

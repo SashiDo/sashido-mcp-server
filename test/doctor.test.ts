@@ -68,7 +68,7 @@ describe("doctor", () => {
     expect(out()).toMatch(/✗ Claude Code: the SashiDo plugin is not installed/);
     expect(out()).toMatch(/✗ Cursor: no `sashido` server/);
     expect(out()).toMatch(/✗ Codex: no \[mcp_servers\.sashido\]/);
-    expect(out()).toMatch(/✗ Cursor and Codex: the SashiDo skills are not in/);
+    expect(out()).toMatch(/✗ The SashiDo skills are not in/);
     // no token is not a fault any more: the editors sign in
     expect(out()).not.toMatch(/✗ SASHIDO_ACCESS_TOKEN/);
     expect(out()).toMatch(/codex mcp login sashido/);
@@ -106,7 +106,7 @@ describe("doctor", () => {
     health = () => json({ status: "ok", version: "99.0.0" });
     expect(await run({ [TOKEN_ENV]: "sashido_pat_x" })).toBe(true);
     expect(out()).toMatch(/! Claude Code: the SashiDo plugin is version 0\.0\.1/);
-    expect(out()).toMatch(/! Cursor and Codex: the SashiDo skills are version 0\.0\.1/);
+    expect(out()).toMatch(/! The SashiDo skills in ~\/.agents\/skills are version 0\.0\.1/);
     expect(out()).toMatch(/! This command is version .*; 99\.0\.0 is out/);
     expect(out()).toMatch(/3 worth a look/);
   });

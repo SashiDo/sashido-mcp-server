@@ -147,6 +147,8 @@ describe("install", () => {
       expect(done).toEqual(["zed"]);
       expect(readFileSync(file, "utf8")).toContain('"sashido"');
       expect(lines.join("\n")).toMatch(/open the agent panel/);
+      // Zed reads skills from ~/.agents/skills: they come with it
+      expect(existsSync(join(home, ".agents", "skills", "sashido-backend", "SKILL.md"))).toBe(true);
       install(["zed"], options());
       expect(readFileSync(file, "utf8").split('"sashido"').length).toBe(2);
       uninstall(options());

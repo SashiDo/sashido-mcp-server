@@ -160,19 +160,21 @@ function zedChecks(o: DoctorOptions): Check[] {
 function skillChecks(o: DoctorOptions): Check[] {
   const entry = join(o.home, '.agents', 'skills', 'sashido-backend', 'SKILL.md');
   if (!existsSync(entry)) {
-    return [{ level: 'fail', what: 'Cursor and Codex: the SashiDo skills are not in ~/.agents/skills.', fix: `Run: ${INSTALL}` }];
+    return [{ level: 'fail', what: 'The SashiDo skills are not in ~/.agents/skills (Grok Build, Codex, Zed and VS Code read them there).', fix: `Run: ${INSTALL}` }];
   }
   const version = /These skills are version ([0-9.]+)\./.exec(readFileSync(entry, 'utf8'))?.[1];
   if (!version || compareVersions(version, SERVER_VERSION) < 0) {
-    return [{ level: 'warn', what: `Cursor and Codex: the SashiDo skills are version ${version ?? 'unknown'}; ${SERVER_VERSION} is out.`, fix: `Run: ${INSTALL}` }];
+    return [{ level: 'warn', what: `The SashiDo skills in ~/.agents/skills are version ${version ?? 'unknown'}; ${SERVER_VERSION} is out.`, fix: `Run: ${INSTALL}` }];
   }
-  return [{ level: 'ok', what: `Cursor and Codex: the SashiDo skills are in ~/.agents/skills (version ${version}).` }];
+  return [{ level: 'ok', what: `The SashiDo skills are in ~/.agents/skills (version ${version}).` }];
 }
 
 /** Runs every check and prints them; `true` when nothing failed */
 export async function doctor(o: DoctorOptions): Promise<boolean> {
   const editors = o.only && o.only.length ? o.only : detectEditors(o.home, o.shell, o.vscode);
   const others = editors.indexOf('cursor') !== -1 || editors.indexOf('codex') !== -1;
+  // every editor but Claude Code (which has its plugin) reads the skills from ~/.agents/skills
+  const withSkills = editors.some((e) => e !== 'claude');
   const checks: Check[] = [...(await serverChecks(o))];
   if (!editors.length) {
     checks.push({ level: 'fail', what: 'No Claude Code, Cursor or Codex was found on this machine.', fix: 'Install one of them, then run: ' + INSTALL });
@@ -195,7 +197,7 @@ export async function doctor(o: DoctorOptions): Promise<boolean> {
   if (editors.indexOf('zed') !== -1) {
     checks.push(...zedChecks(o));
   }
-  if (others) {
+  if (withSkills) {
     checks.push(...skillChecks(o));
   }
   // a token that fails is only worth trying when the server is there
