@@ -1,16 +1,17 @@
 #!/usr/bin/env node
 
-// The MCP server no longer logs in with a password or uses session tokens:
-// it takes a personal access token with only the permissions you choose.
+// Signing in is done by the editor itself, in the browser, on SashiDo's
+// own screen. This command only says how.
 
 console.log(`
-SashiDo MCP Server uses personal access tokens.
+SashiDo: connect your AI assistant by signing in.
 
-1. Open the SashiDo Dashboard: Account > Access Tokens.
-2. Create a token (Read-only is the safe choice for AI assistants).
-3. Set it for the server, e.g.:
+  npx @sashido/mcp-server@latest install
 
-   SASHIDO_ACCESS_TOKEN=sashido_pat_... npx @sashido/mcp-server
+It connects Claude Code, Grok Build (ex. Cursor) and Codex on this machine.
+The browser opens SashiDo, you choose the apps and what the assistant may do,
+and nothing has to be copied.
 
-The dashboard shows ready configurations for Claude, Cursor, VS Code and more.
+For scripts and CI, an access token still works: create one in the SashiDo
+Dashboard (Account > Access Tokens) and set SASHIDO_ACCESS_TOKEN.
 `);

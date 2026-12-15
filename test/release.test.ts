@@ -43,9 +43,10 @@ describe("what a release publishes", () => {
   });
 
   it("keeps the plugins' secrets out of the files", () => {
-    // the token is asked from the user, never written here
-    expect(claudePlugin.userConfig.sashido_access_token.sensitive).toBe(true);
-    expect(claudePlugin.mcpServers.sashido.headers.Authorization).toBe("Bearer ${user_config.sashido_access_token}");
+    // Claude Code signs in to the server: the plugin holds no token and asks for none
+    expect(claudePlugin.userConfig).toBeUndefined();
+    expect(claudePlugin.mcpServers.sashido).toEqual({ type: "http", url: "https://mcp.sashido.io/mcp" });
+    // Cursor's own plugin still takes the token from the user, never written here
     expect(read("mcp.json").mcpServers.sashido.headers.Authorization).toBe("Bearer ${SASHIDO_ACCESS_TOKEN}");
     expect(Object.keys(cursorPlugin.variables.properties)).toEqual(["SASHIDO_ACCESS_TOKEN"]);
   });

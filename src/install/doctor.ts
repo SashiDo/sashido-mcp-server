@@ -61,13 +61,10 @@ async function tokenChecks(o: DoctorOptions, needed: boolean): Promise<Check[]> 
   const token = o.env[TOKEN_ENV];
   if (!token) {
     return [
-      needed
-        ? {
-            level: 'fail',
-            what: `${TOKEN_ENV} is not set in this shell. Cursor and Codex read the access token from it.`,
-            fix: `Create a token in the SashiDo Dashboard (Account > Access Tokens), add "export ${TOKEN_ENV}=sashido_pat_..." to your shell profile, open a new terminal and restart the editor.`,
-          }
-        : { level: 'ok', what: `${TOKEN_ENV} is not set, and nothing here needs it: Claude Code keeps the token in its own secure storage.` },
+      {
+        level: 'ok',
+        what: `${TOKEN_ENV} is not set, and nothing needs it: the editors sign in to SashiDo.${needed ? ' If Grok Build or Codex shows no SashiDo tools, sign in there: "Needs login" in Grok Build\'s MCP settings, or: codex mcp login sashido.' : ''}`,
+      },
     ];
   }
   try {
@@ -112,7 +109,7 @@ function claudeChecks(o: DoctorOptions): Check[] {
   return [
     {
       level: 'ok',
-      what: `Claude Code: the SashiDo plugin is installed${version ? ` (version ${version})` : ''}. Its token is in Claude Code's secure storage, which can't be read from here: if its tools say there is no token, run /plugin configure sashido@sashido.`,
+      what: `Claude Code: the SashiDo plugin is installed${version ? ` (version ${version})` : ''}. It signs in to SashiDo: if its tools are missing, run /mcp in Claude Code, choose sashido and sign in.`,
     },
   ];
 }

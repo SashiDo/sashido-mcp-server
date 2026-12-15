@@ -69,15 +69,17 @@ describe("doctor", () => {
     expect(out()).toMatch(/✗ Cursor: no `sashido` server/);
     expect(out()).toMatch(/✗ Codex: no \[mcp_servers\.sashido\]/);
     expect(out()).toMatch(/✗ Cursor and Codex: the SashiDo skills are not in/);
-    expect(out()).toMatch(/✗ SASHIDO_ACCESS_TOKEN is not set/);
+    // no token is not a fault any more: the editors sign in
+    expect(out()).not.toMatch(/✗ SASHIDO_ACCESS_TOKEN/);
+    expect(out()).toMatch(/codex mcp login sashido/);
     expect(out()).toMatch(/install --cursor/);
-    expect(out()).toMatch(/5 to fix/);
+    expect(out()).toMatch(/4 to fix/);
   });
 
   it("doesn't ask for the variable when only Claude Code is there", async () => {
     mkdirSync(join(home, ".claude"));
     expect(await run({})).toBe(true);
-    expect(out()).toMatch(/nothing here needs it/);
+    expect(out()).toMatch(/nothing needs it: the editors sign in/);
   });
 
   it("checks only the editors named, whatever else is on the machine", async () => {

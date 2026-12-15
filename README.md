@@ -104,9 +104,10 @@ The dashboard shows ready configurations for the clients below.
 npx @sashido/mcp-server@latest install
 ```
 
-- Claude Code gets the SashiDo plugin; it then asks for your token once and keeps it in secure storage (`/plugin configure sashido@sashido`).
-- Cursor and Codex read the token from the environment variable `SASHIDO_ACCESS_TOKEN`; put it in your shell profile.
-- The command never asks for the token and never writes it to a file.
+- Claude Code gets the SashiDo plugin and signs in: the browser opens SashiDo, you choose the apps and what it may do, and nothing is copied. If the sign-in did not finish, run `/mcp` in Claude Code, choose sashido and sign in.
+- Grok Build (ex. Cursor) gets the server's address: in its MCP settings press "Needs login" beside sashido.
+- Codex gets the server and `codex mcp login sashido` opens the browser.
+- For scripts and CI, an access token still works: when `SASHIDO_ACCESS_TOKEN` is set in the shell, Grok Build and Codex use it and do not sign in. The command never asks for a token and never writes one to a file.
 - **Staying current.** Your assistant tells you when newer SashiDo skills or a newer server are out, and what to run. A server that runs on your machine asks `https://mcp.sashido.io/health` once at its start which version is out (no token is sent); `SASHIDO_NO_UPDATE_CHECK=1` turns that off. The hosted server is always the newest.
 - Run it again to update. `doctor` checks the whole setup (the server, your token, each editor, the skills) and says what to do about anything that is off. `install --dry-run` shows what it would do, `uninstall` removes exactly what it wrote. `--claude`, `--cursor`, `--codex` pick the editors.
 

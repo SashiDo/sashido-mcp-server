@@ -22,22 +22,10 @@
     "push-notifications",
     "realtime"
   ],
-  "userConfig": {
-    "sashido_access_token": {
-      "type": "string",
-      "title": "SashiDo access token",
-      "description": "A personal access token from the SashiDo Dashboard: Account > Access Tokens. Read-only is the safe start.",
-      "required": true,
-      "sensitive": true
-    }
-  },
   "mcpServers": {
     "sashido": {
       "type": "http",
-      "url": "https://mcp.sashido.io/mcp",
-      "headers": {
-        "Authorization": "Bearer ${user_config.sashido_access_token}"
-      }
+      "url": "https://mcp.sashido.io/mcp"
     }
   }
 }

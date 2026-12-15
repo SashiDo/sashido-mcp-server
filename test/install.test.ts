@@ -23,7 +23,9 @@ const shell: Shell = {
     return { status: 0, output: "" };
   },
 };
-const options = () => ({ home, shell, log: (l: string) => lines.push(l) });
+const options = () => ({ home, shell, log: (l: string) => lines.push(l), env: {} as Record<string, string | undefined> });
+// somebody who set an access token in their shell: it is used, and nobody signs in
+const withToken = () => ({ ...options(), env: { [TOKEN_ENV]: "sashido_pat_abcdefghijklmnopqrstuvwxyz0123456789" } });
 const everything = () => lines.join("\n") + ran.join("\n") + JSON.stringify(readTree(home));
 
 function readTree(dir: string): Record<string, string> {
@@ -45,7 +47,7 @@ beforeEach(() => {
 });
 
 describe("install", () => {
-  it("gives Claude Code the plugin, over HTTPS, and says the step that is left", () => {
+  it("gives Claude Code the plugin, over HTTPS, and signs in", () => {
     const { done } = install(["claude"], options());
     expect(done).toEqual(["claude"]);
     // a plugin that was already installed stays at its old version on "install": the update follows
@@ -53,8 +55,11 @@ describe("install", () => {
       "claude plugin install sashido --marketplace sashido/sashido-mcp-server [CLAUDE_CODE_PLUGIN_PREFER_HTTPS]",
       "claude plugin marketplace update sashido [CLAUDE_CODE_PLUGIN_PREFER_HTTPS]",
       "claude plugin update sashido@sashido [CLAUDE_CODE_PLUGIN_PREFER_HTTPS]",
+      "claude mcp login plugin:sashido:sashido",
     ]);
-    expect(lines.join("\n")).toMatch(/\/plugin configure sashido@sashido/);
+    expect(lines.join("\n")).toMatch(/Signed in/);
+    // nothing about a token is asked of a person who signs in
+    expect(lines.join("\n")).not.toMatch(/token|plugin configure/i);
     // the plugin carries its own skills: none are copied
     expect(existsSync(join(home, ".agents"))).toBe(false);
   });
@@ -66,13 +71,33 @@ describe("install", () => {
     expect(ran).toEqual([
       "claude plugin marketplace update sashido [CLAUDE_CODE_PLUGIN_PREFER_HTTPS]",
       "claude plugin update sashido@sashido [CLAUDE_CODE_PLUGIN_PREFER_HTTPS]",
+      "claude mcp login plugin:sashido:sashido",
     ]);
   });
 
-  it("connects Cursor with the token read from the environment, keeping the servers already there", () => {
+  it("the plugin holds only the server's address: Claude Code signs in, no token to paste", () => {
+    const plugin = JSON.parse(readFileSync(join(bundledSkillsDir(), "..", ".claude-plugin", "plugin.json"), "utf8"));
+    expect(plugin.mcpServers.sashido).toEqual({ type: "http", url: MCP_URL });
+    expect(JSON.stringify(plugin)).not.toMatch(/token|Authorization/i);
+  });
+
+  it("connects Grok Build (ex. Cursor) by sign-in: only the address, and says where to press", () => {
+    install(["cursor"], options());
+    const config = JSON.parse(readFileSync(join(home, ".cursor", "mcp.json"), "utf8"));
+    expect(config.mcpServers.sashido).toEqual({ url: MCP_URL });
+    expect(lines.join("\n")).toMatch(/Needs login/);
+  });
+
+  it("connects Codex by sign-in when its command is there", () => {
+    install(["codex"], options());
+    expect(ran).toContain(`codex mcp add sashido --url ${MCP_URL}`);
+    expect(ran).toContain("codex mcp login sashido");
+  });
+
+  it("connects Cursor with the token read from the environment when one is set, keeping the servers already there", () => {
     mkdirSync(join(home, ".cursor"));
     writeFileSync(join(home, ".cursor", "mcp.json"), JSON.stringify({ mcpServers: { other: { url: "https://example.com/mcp" } } }));
-    install(["cursor"], options());
+    install(["cursor"], withToken());
     const config = JSON.parse(readFileSync(join(home, ".cursor", "mcp.json"), "utf8"));
     expect(config.mcpServers.other).toEqual({ url: "https://example.com/mcp" });
     expect(config.mcpServers.sashido).toEqual({ url: MCP_URL, headers: { Authorization: `Bearer \${env:${TOKEN_ENV}}` } });
@@ -92,7 +117,7 @@ describe("install", () => {
   });
 
   it("copies every skill where Cursor and Codex read them, named apart from other vendors' skills", () => {
-    install(["cursor", "codex"], options());
+    install(["cursor", "codex"], withToken());
     const names = readdirSync(bundledSkillsDir());
     expect(names.length).toBeGreaterThan(0);
     expect(readdirSync(join(home, ".agents", "skills")).sort()).toEqual(names.map((n) => `sashido-${n}`).sort());
@@ -113,13 +138,13 @@ describe("install", () => {
     mkdirSync(join(home, ".codex"));
     const file = join(home, ".codex", "config.toml");
     writeFileSync(file, 'model = "x"');
-    const { done } = install(["codex"], options());
+    const { done } = install(["codex"], withToken());
     expect(done).toEqual(["codex"]);
     const config = readFileSync(file, "utf8");
     expect(config.startsWith('model = "x"\n')).toBe(true);
     expect(config).toContain(`[mcp_servers.sashido]\nurl = "${MCP_URL}"\nbearer_token_env_var = "${TOKEN_ENV}"`);
 
-    install(["codex"], options());
+    install(["codex"], withToken());
     expect(readFileSync(file, "utf8")).toBe(config);
 
     uninstall(options());
@@ -146,13 +171,13 @@ describe("install", () => {
     expect(readFileSync(join(theirs, "SKILL.md"), "utf8")).toBe("theirs");
   });
 
-  it("never asks for the token, never writes one, and says why", () => {
+  it("with a token in the environment: never writes it anywhere, and says how to sign in instead", () => {
     process.env[TOKEN_ENV] = "sashido_pat_abcdefghijklmnopqrstuvwxyz0123456789";
     try {
-      install(["claude", "cursor", "codex"], options());
+      install(["claude", "cursor", "codex"], withToken());
       status(options());
       expect(everything()).not.toContain("sashido_pat_abcdefghijklmnopqrstuvwxyz0123456789");
-      expect(lines.join("\n")).toMatch(/never asks for the token and never writes it to a file/);
+      expect(lines.join("\n")).toMatch(/To sign in instead/);
     } finally {
       delete process.env[TOKEN_ENV];
     }
@@ -209,7 +234,7 @@ describe("the command line", () => {
 
     present = ["claude"];
     expect(await runCommand(["install", "--claude"], options())).toBe(true);
-    expect(ran.length).toBe(3);
+    expect(ran.length).toBe(4);
   });
 
   it("leaves everything else to the server itself", async () => {

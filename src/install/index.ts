@@ -11,8 +11,12 @@ import { SERVER_VERSION } from '../version.js';
  * them the SashiDo skills. Running it again updates; `uninstall` removes
  * exactly what it wrote; `status` says what is installed.
  *
- * It never asks for the access token and never writes it anywhere: each
- * editor reads it from its own secure storage or from the environment.
+ * Each editor connects by signing in (the owner, 2026-12-15: the shortest
+ * path): the browser opens SashiDo's own screen, the person chooses what
+ * the assistant may do, and nothing is copied or pasted. An access token
+ * is used only when SASHIDO_ACCESS_TOKEN is already set in the environment
+ * (scripts, CI, people who chose a token); it is never asked for and never
+ * written to a file.
  */
 
 export const MCP_URL = 'https://mcp.sashido.io/mcp';
@@ -22,6 +26,10 @@ export type Editor = (typeof EDITORS)[number];
 
 const MARKETPLACE = 'sashido/sashido-mcp-server';
 const PLUGIN = 'sashido';
+/** The plugin's server as Claude Code names it (`claude mcp list`) */
+export const CLAUDE_SERVER = `plugin:${PLUGIN}:${PLUGIN}`;
+// a sign-in waits for a person in a browser: long enough for that, not for ever
+const RUN_MS = 5 * 60 * 1000;
 /** Skills outside a plugin share one folder with everyone else's: ours are told apart by this */
 const PREFIX = 'sashido-';
 
@@ -38,6 +46,8 @@ export interface InstallOptions {
   log?: (line: string) => void;
   /** Says what would be done and changes nothing */
   dryRun?: boolean;
+  /** The environment (default: this process's): a token set there is used */
+  env?: Record<string, string | undefined>;
 }
 
 interface Manifest {
@@ -53,7 +63,7 @@ interface Manifest {
 
 const realShell: Shell = {
   run(command, args, env) {
-    const result = spawnSync(command, args, { encoding: 'utf8', env: { ...process.env, ...env } });
+    const result = spawnSync(command, args, { encoding: 'utf8', env: { ...process.env, ...env }, timeout: RUN_MS });
     if (result.error) {
       return null;
     }
@@ -151,6 +161,8 @@ interface Ctx {
   shell: Shell;
   log: (line: string) => void;
   dryRun: boolean;
+  /** An access token is set in the environment: it is used, and nobody signs in */
+  withToken: boolean;
 }
 
 function installClaude(ctx: Ctx, update: boolean): boolean {
@@ -178,15 +190,30 @@ function installClaude(ctx: Ctx, update: boolean): boolean {
       return false;
     }
   }
-  ctx.log('  Next, in Claude Code: /plugin configure sashido@sashido if it has no token yet (it asks once and keeps it in secure storage), then /reload-plugins.');
+  // signing in: the browser opens SashiDo, the person chooses, done
+  ctx.log(`  claude mcp login ${CLAUDE_SERVER}`);
+  if (ctx.dryRun) {
+    return true;
+  }
+  const signedIn = ctx.shell.run('claude', ['mcp', 'login', CLAUDE_SERVER]);
+  if (signedIn && signedIn.status === 0) {
+    ctx.log('  Signed in. In a session that is already open, run /reload-plugins.');
+  } else {
+    ctx.log('  The sign-in did not finish here. In Claude Code run /mcp, choose sashido and sign in: the browser opens SashiDo and nothing has to be copied.');
+  }
   return true;
 }
 
-/** Adds the server to Cursor's own config, with the token read from the environment */
+/** The server as Cursor's config holds it: by sign-in, or with the token from the environment when one is set */
+export function cursorEntry(withToken: boolean): { url: string; headers?: Record<string, string> } {
+  return withToken ? { url: MCP_URL, headers: { Authorization: `Bearer \${env:${TOKEN_ENV}}` } } : { url: MCP_URL };
+}
+
+/** Adds the server to the config of Grok Build (ex. Cursor) */
 function installCursor(ctx: Ctx, manifest: Manifest): boolean {
-  ctx.log('Cursor: the connection');
+  ctx.log('Grok Build (ex. Cursor): the connection');
   const file = join(ctx.home, '.cursor', 'mcp.json');
-  const entry = { url: MCP_URL, headers: { Authorization: `Bearer \${env:${TOKEN_ENV}}` } };
+  const entry = cursorEntry(ctx.withToken);
   let config: { mcpServers?: Record<string, unknown> } = {};
   if (existsSync(file)) {
     try {
@@ -211,6 +238,9 @@ function installCursor(ctx: Ctx, manifest: Manifest): boolean {
       manifest.mcp.push(file);
     }
   }
+  if (!ctx.withToken) {
+    ctx.log('  Next: open its settings, MCP, and press "Needs login" beside sashido. The browser opens SashiDo and nothing has to be copied.');
+  }
   return true;
 }
 
@@ -221,10 +251,16 @@ export const CODEX_SECTION = `
 url = "${MCP_URL}"
 bearer_token_env_var = "${TOKEN_ENV}"
 `;
+/** The same, for signing in (no token in the environment) */
+export const CODEX_SECTION_SIGN_IN = `
+# SashiDo MCP server (added by "npx @sashido/mcp-server install")
+[mcp_servers.sashido]
+url = "${MCP_URL}"
+`;
 
 function installCodex(ctx: Ctx, manifest: Manifest): boolean {
   ctx.log('Codex: the connection');
-  const args = ['mcp', 'add', 'sashido', '--url', MCP_URL, '--bearer-token-env-var', TOKEN_ENV];
+  const args = ['mcp', 'add', 'sashido', '--url', MCP_URL].concat(ctx.withToken ? ['--bearer-token-env-var', TOKEN_ENV] : []);
   // the desktop app has the config and no `codex` command
   if (ctx.shell.run('codex', ['--version']) !== null) {
     ctx.log(`  codex ${args.join(' ')}`);
@@ -233,6 +269,13 @@ function installCodex(ctx: Ctx, manifest: Manifest): boolean {
     }
     const result = ctx.shell.run('codex', args);
     if (result && result.status === 0) {
+      if (!ctx.withToken) {
+        ctx.log('  codex mcp login sashido');
+        const signedIn = ctx.shell.run('codex', ['mcp', 'login', 'sashido']);
+        ctx.log(signedIn && signedIn.status === 0
+          ? '  Signed in. Start a new Codex session to use it.'
+          : '  The sign-in did not finish here. Run: codex mcp login sashido');
+      }
       return true;
     }
     ctx.log(`  It failed${result ? `:\n${result.output}` : ''}`);
@@ -246,22 +289,22 @@ function installCodex(ctx: Ctx, manifest: Manifest): boolean {
   ctx.log(`  section [mcp_servers.sashido] appended to ${file}`);
   if (!ctx.dryRun) {
     mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, `${config}${config && !config.endsWith('\n') ? '\n' : ''}${CODEX_SECTION}`);
+    writeFileSync(file, `${config}${config && !config.endsWith('\n') ? '\n' : ''}${ctx.withToken ? CODEX_SECTION : CODEX_SECTION_SIGN_IN}`);
     manifest.codexConfig = file;
+  }
+  if (!ctx.withToken) {
+    ctx.log('  Next, in a terminal: codex mcp login sashido');
   }
   return true;
 }
 
 function tokenNote(ctx: Ctx, editors: Editor[]): void {
-  if (editors.indexOf('cursor') === -1 && editors.indexOf('codex') === -1) {
+  if (!ctx.withToken || (editors.indexOf('cursor') === -1 && editors.indexOf('codex') === -1)) {
     return;
   }
   ctx.log('');
-  ctx.log(`The access token: Cursor and Codex read it from the environment variable ${TOKEN_ENV}.`);
-  ctx.log('  1. Create one in the SashiDo Dashboard: Account > Access Tokens. Read-only is the safe start.');
-  ctx.log(`  2. Add it to your shell profile:  export ${TOKEN_ENV}=sashido_pat_...`);
-  ctx.log('  3. Restart the editor.');
-  ctx.log('This command never asks for the token and never writes it to a file, and you should not paste it into a chat: whoever holds it can do what it allows.');
+  ctx.log(`${TOKEN_ENV} is set in this shell, so Grok Build and Codex use that access token and do not sign in.`);
+  ctx.log('To sign in instead (nothing to copy, and you choose the apps and permissions on SashiDo\'s screen), unset it and run this command again.');
 }
 
 function context(options: InstallOptions): Ctx {
@@ -274,6 +317,7 @@ function context(options: InstallOptions): Ctx {
     // paths are shown from the home folder, as people write them
     log: (line) => log(line.split(home).join('~')),
     dryRun: !!options.dryRun,
+    withToken: !!(options.env ?? process.env)[TOKEN_ENV],
   };
 }
 
@@ -298,7 +342,7 @@ export function install(editors: Editor[], options: InstallOptions = {}): { done
     (ok ? done : failed).push(editor);
   }
   if (editors.indexOf('cursor') !== -1 || editors.indexOf('codex') !== -1) {
-    ctx.log('Cursor and Codex: the skills');
+    ctx.log('Grok Build and Codex: the skills');
     installSkills(ctx, manifest);
   }
   tokenNote(ctx, editors);
@@ -347,10 +391,11 @@ export function uninstall(options: InstallOptions = {}): void {
   }
   if (manifest.codexConfig && existsSync(manifest.codexConfig)) {
     const config = readFileSync(manifest.codexConfig, 'utf8');
-    if (config.indexOf(CODEX_SECTION) !== -1) {
+    const section = config.indexOf(CODEX_SECTION) !== -1 ? CODEX_SECTION : CODEX_SECTION_SIGN_IN;
+    if (config.indexOf(section) !== -1) {
       ctx.log(`removed section [mcp_servers.sashido] from ${manifest.codexConfig}`);
       if (!ctx.dryRun) {
-        writeFileSync(manifest.codexConfig, config.replace(CODEX_SECTION, ''));
+        writeFileSync(manifest.codexConfig, config.replace(section, ''));
       }
     } else {
       ctx.log(`left ${manifest.codexConfig} alone: the section was changed since it was added`);
@@ -374,7 +419,7 @@ export function status(options: InstallOptions = {}): void {
   ctx.log(`Editors: ${manifest.editors.join(', ') || 'none'}`);
   manifest.skills.forEach((s) => ctx.log(`  skill ${s}${existsSync(s) ? '' : ' (missing)'}`));
   manifest.mcp.forEach((f) => ctx.log(`  server in ${f}`));
-  ctx.log(process.env[TOKEN_ENV] ? `${TOKEN_ENV} is set in this shell.` : `${TOKEN_ENV} is not set in this shell.`);
+  ctx.log(process.env[TOKEN_ENV] ? `${TOKEN_ENV} is set in this shell: the editors use that access token.` : `${TOKEN_ENV} is not set: the editors sign in to SashiDo.`);
 }
 
 const USAGE = `Usage: npx @sashido/mcp-server@latest <command> [options]
@@ -425,7 +470,7 @@ export async function runCommand(argv: string[], options: InstallOptions = {}): 
   const asked = EDITORS.filter((e) => argv.indexOf(`--${e}`) !== -1);
   const editors = asked.length ? asked : detectEditors(ctx.home, ctx.shell);
   if (!editors.length) {
-    ctx.log('No Claude Code, Cursor or Codex was found on this machine. Name one: --claude, --cursor or --codex.');
+    ctx.log('No Claude Code, Grok Build (ex. Cursor) or Codex was found on this machine. Name one: --claude, --cursor or --codex.');
     process.exitCode = 1;
     return true;
   }
