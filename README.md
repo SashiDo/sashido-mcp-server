@@ -62,7 +62,31 @@ Or start from a working app and point it at yours: [React](https://github.com/sa
 
 ## Connect
 
-### 1. Create an access token
+There are two ways in. Clients that can sign in for you need no token; everything else takes one.
+
+### Sign in from your client (no token)
+
+Add the server's address to a client that signs in to remote MCP servers (the MCP authorization standard: OAuth 2.1 with PKCE). Tried with Claude Code; other clients that follow the standard connect the same way:
+
+```
+https://mcp.sashido.io/mcp
+```
+
+The client opens the SashiDo Dashboard. You sign in there if you are not, pick **which apps** it works in and **what it can do** (Look only, Look and change, or the permissions one by one), and you are sent back connected. Nothing is copied or pasted. With two-step sign-in on your account you are asked for the code.
+
+In Claude Code:
+
+```bash
+claude mcp add --transport http sashido https://mcp.sashido.io/mcp
+```
+
+then `/mcp`, choose `sashido`, and sign in.
+
+A connection made this way shows under **Account › Access Tokens** as *Connected by signing in*, with everything it may do in words, and **Disconnect** ends it. It stays connected while it is used and ends after 90 days without use. A password change ends every connection.
+
+### With an access token
+
+#### 1. Create an access token
 
 In the [SashiDo Dashboard](https://dashboard.sashido.io) (sign up there if you have no account yet) open **Account › Access Tokens** and create a token. Choose:
 
@@ -72,7 +96,7 @@ In the [SashiDo Dashboard](https://dashboard.sashido.io) (sign up there if you h
 
 The dashboard shows ready configurations for the clients below.
 
-### 2. Add the server to your client
+#### 2. Add the server to your client
 
 **One command** finds Claude Code, Cursor and Codex on your machine, connects them and gives them the SashiDo skills (how to do whole jobs: a backend from a description, a check before launch, finding what is wrong, upgrading Parse Server):
 
@@ -248,6 +272,7 @@ More in [Build with AI on SashiDo](https://www.sashido.io/en/docs/developers/bui
 ## Security
 
 - **Tokens, not passwords.** The server never sees your password or a dashboard session. A token has only the scopes and apps you gave it. You can revoke it at any time in the dashboard.
+- **Signing in gives a client its own short-lived token.** It works for an hour and is renewed without you; it is issued for this server only, and a token issued for another server is refused. A client can never approve its own connection: only you, signed in to the Dashboard, can.
 - **Over HTTP, credentials come only from the request.** Each request brings its own token in the `Authorization` header. The server stores no tokens, and the token is never placed in a URL.
 - **Audit log.** Every call is recorded in the account's Activity: the token, the client (e.g. Claude Code), the tool, the result and a request ID.
 - **Hosted limits.** Browser origins must be allowed (`ALLOWED_ORIGINS`), requests are rate-limited per IP, and the tools that read local files or URLs are off.
@@ -270,6 +295,8 @@ npm run start:stdio     # stdio, with SASHIDO_ACCESS_TOKEN set
 | `SASHIDO_DASHBOARD_URL` | `https://dashboard.sashido.io` | Where `dashboardUrl` in `list_apps` and `get_app` points |
 | `SASHIDO_ACCESS_TOKEN` | – | stdio only; over HTTP every request brings its own |
 | `SASHIDO_READ_ONLY`, `SASHIDO_APPS`, `SASHIDO_FEATURES` | – | stdio only: narrow the connection |
+| `MCP_PUBLIC_URL` | `https://mcp.sashido.io` | The address people type for this server, without `/mcp`. Clients that sign in compare it character by character |
+| `SASHIDO_OAUTH_ISSUER` | `SASHIDO_API_URL` | Who issues the tokens, exactly as the API names itself, when that differs from `SASHIDO_API_URL` |
 | `HOST` | `127.0.0.1` | `0.0.0.0` in a container |
 | `PORT` / `MCP_SERVER_PORT` | `3100` | `PORT` wins |
 | `ALLOWED_ORIGINS` | – | Comma-separated browser origins; clients that aren't browsers send none |
@@ -285,6 +312,7 @@ npm run start:stdio     # stdio, with SASHIDO_ACCESS_TOKEN set
 |---|---|---|
 | `POST` | `/mcp` | Streamable HTTP, stateless: any instance can answer |
 | `GET` | `/sse`, `POST` `/sse/messages` | SSE for older clients; needs Redis with more than one instance |
+| `GET` | `/.well-known/oauth-protected-resource/mcp`, `/.well-known/oauth-protected-resource` | For clients that sign in: who issues this server's tokens. A request with no token gets a `401` that points here |
 | `GET` | `/health` | Status, version, SSE connections, Redis |
 
 ### In a container
