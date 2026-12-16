@@ -1,71 +1,70 @@
-# The first page: the backend, working, in the person's browser
+# The first screen: this person's product, designed for it alone
 
-A backend nobody can see is hard to be glad about. When the person asked for a page that shows it working, or the app is brand new and has no frontend yet, put the page in `first-page-file.md` (next to this file) online as the app's front page. It is a finished page: you fill in the block at its top and change nothing below it. It needs no build, no framework and no SDK.
+A backend nobody can see is hard to be glad about. When the person asked for a page they can open, or the app is new and has nothing to look at yet, you make the first screen of **their** product, on their real data, and put it online in the app.
 
-What the person gets: the app's name, a count of every class shown, the real rows as cards, a board or a list, and a "Live" light. A row that is added or changed shows up by itself within a few seconds and glows for a moment. A class that visitors may not read is shown as a locked box, which is the proof that private data is private.
+There is no template here, on purpose. Two people with two ideas must get two pages that have nothing in common but that they work. A page that could belong to any product is a failure, however tidy. The measure is one question: would a person who knows this kind of business think a professional designer made it for this business?
 
-## 1. Decide what a visitor may see
+## 1. Know the product before you draw
+
+From what the person said and what the app stores, write down for yourself:
+
+- what the product is, in one sentence, and who uses it (a hungry person at home, a gym owner at a desk, a child);
+- the one thing that user came to do on the first screen;
+- how it should feel to that user (appetising, calm, fast, playful, trustworthy), in two or three words;
+- what is alive in it: the thing that changes while someone watches (an order on its way, a seat taken, a score).
+
+If the person has a brand already (a site, a logo, colours in the project), that brand leads and the rest of this file serves it.
+
+## 2. Look at real design for this kind of product
+
+Do this before any code. Designers do not start from nothing, and you should not start from your own habits.
+
+1. Search the places designers show finished work, for this category of product, and open the results: Awwwards, Dribbble, Behance, Mobbin, Land-book, Godly, Lapa, SiteInspire, and the real sites of the best known products in the category. Search by the category in the person's words ("food delivery", "climbing gym booking", "habit tracker for kids"), not by "dashboard" or "landing page".
+2. Pick three to five references that suit this product and this user. Look at them properly: the layout and its rhythm, the typefaces and their sizes, the colours and how few there are, the photographs or illustrations, how one thing is made the most important, the words on the buttons.
+3. Write the design direction, short and specific to this product:
+   - **Type**: the display face and the text face, and why they suit it;
+   - **Colour**: the background, the ink, one accent, and where the accent is allowed;
+   - **Layout**: what the eye meets first, second and third;
+   - **Pictures**: photographs, illustration, icons or none, and their character;
+   - **Voice**: how this product speaks, with the real headline and the real button words;
+   - **Motion**: what moves, and only what means something.
+4. Tell the person the direction in three or four lines and name the references you took it from, before you build. They may say "warmer" or "more serious" now, which is cheaper than after.
+
+References are for learning what good looks like in this category. Never copy a reference's layout whole, its text, its pictures, its logo or its name. If you cannot open the web, say so, ask the person for one or two products whose look they like, and work from those and from their own words.
+
+## 3. Build it as the product, not as a view of the data
+
+- The page is the product's own first screen: its name, its headline in its voice, its main action. Never a list of classes, counts of rows, or field names as labels. A person sees "25 min", not "etaMinutes: 25".
+- Use the real rows. Order them and choose what to show as the product would: the open places first, the next booking on top.
+- One thing on the page is alive: it changes when the data changes (ask again every few seconds while the page is visible, or a Live Query when the class has them on), and the change is seen, not just applied.
+- Write the words. Headline, empty states, buttons and small labels are part of the design; no placeholder text, no "Lorem", no "Welcome to my app".
+- Pictures: the files the rows hold when they have them. Otherwise drawn or typographic solutions that suit the direction, made by you in the page. No stock photo addresses you have not opened, no emoji standing in for icons.
+- It works on a phone and on a laptop, loads quickly, and is readable by someone with poor sight (contrast, sizes, focus).
+- One file, no build, when that is enough: `public/index.html` (see `frontend` and `server-code` for anything larger). Fonts from a font service are fine; a framework from a random address is not.
+
+Habits to notice in yourself and refuse, because they are what makes a page look generated: the same safe typeface for everything, a purple or blue gradient on dark, glass cards, a grid of identical rounded cards with an initial in a coloured square, a row of statistic tiles, emoji as decoration, everything centred, shadows and glow everywhere. If your page has these and the references do not, start the layout again from the references.
+
+## 4. Only what a visitor may see
 
 The page is opened by anyone, signed in or not, so it reads the data as a visitor does.
 
 - Show a class only when the plan said **everyone may see it** (a menu, a catalog, public posts). Give exactly that with `update_class_permissions`: `find`, `get` and `count` for everyone (`"*"`), and leave creating, changing and deleting as they are. Never `access: "public"` for this: it would let anyone write too.
-- Never open a class to make the page prettier. Private data (orders of real people, payments, messages) goes on the page as a `locked` block. On a brand new app with made-up rows the person may still say "show the orders too": ask, and say that it makes them readable by anyone until it is closed again.
-- Read it back with `get_class_permissions` before you go on.
+- Never open a class to make the page prettier. What belongs to one person (their orders, their messages) is shown after they sign in, or with made-up rows only when the person agreed that these are readable by anyone until closed again. Say which.
+- The page holds the app ID and the JavaScript key from `get_app`, and nothing else. Every value from a row is put on the page as text, never as markup.
+- Read the permissions back with `get_class_permissions` before you go on.
 
-## 2. Fill in the top of the file
+## 5. Look at your own work, as a designer would
 
-```js
-const PAGE = {
-  appId: '<applicationId from get_app>',
-  jsKey: '<the JavaScript key from get_app>',
-  api: '/1',                    // leave as it is when the app serves the page
-  name: 'Town Bites',           // the app's name, as the person says it
-  tagline: 'Food from the places you love, followed to your door.',
-  accent: '#ff7a3d',            // one colour that suits the app
-  blocks: [
-    { kind: 'cards', className: 'Restaurant', title: 'Restaurants',
-      titleField: 'name', textField: 'cuisine', badgeField: 'isOpen',
-      imageField: 'photo', metaFields: ['etaMinutes'] },
-    { kind: 'board', className: 'Order', title: 'Orders, live',
-      statusField: 'status', steps: ['placed', 'cooking', 'on the way', 'delivered'],
-      titleField: 'customerName', textField: 'items', metaFields: ['total'] },
-    { kind: 'list', className: 'Courier', title: 'Couriers',
-      titleField: 'name', textField: 'currentZone', badgeField: 'isOnline' },
-    { kind: 'locked', className: 'Payment', title: 'Payments',
-      note: 'Only the server reads these.' }
-  ]
-};
-```
+1. Put it online: `write_code_file` for `public/index.html`, then `apply_code` (see `server-code`). If the app already has a front page, do not replace it; use a folder (`public/live/index.html`) and say so.
+2. Open it and look at it, at a laptop width and at a phone width; take a picture if you can. Put it beside your references and ask: is it at their level? Is the most important thing the most visible? Would this page be wrong for any other product? Fix what is not, at least once. The first version is a draft.
+3. Check that it tells the truth: real rows, the right counts, nothing private.
 
-| Kind | Shows | Use it for |
-|---|---|---|
-| `cards` | a tile per row, with a picture or a coloured initial | the things the app is about: places, products, posts |
-| `board` | a column per value of `statusField`, in the order of `steps` | anything that moves through steps: orders, tickets, bookings |
-| `list` | a line per row | people, devices, anything short |
-| `locked` | a box that says the class is private; nothing is read | what a visitor must not see |
+## 6. Make it move, in front of them
 
-- `titleField` is a text field that names the row. `textField` is one more line under it. `metaFields` are small labels (numbers, short texts, dates). `badgeField` is a boolean (`isOpen` shows "open" or "not open"). `imageField` is a File field or a text field with an `https` address.
-- Pointers, relations and objects are not shown; pick text, number, boolean and date fields.
-- Three or four blocks are enough. Put the one that moves (the `board`) second, where it is seen without scrolling far.
-- A block whose class turns out to be closed shows as locked by itself.
-- Only the app ID and the JavaScript key go into the file. They are public values. Nothing else from `get_app`, never the master key.
+Give the person the address and ask them to open it. Then, while they look, change something real and say what to watch:
 
-## 3. Put it online and look at it
+> Watch Mira's order. I am marking it as on its way now.
 
-1. Write the page (what is between the fences of `first-page-file.md`, with your `PAGE` block) as `public/index.html` with `write_code_file`, then `apply_code` (see `server-code`). Files under `public/` alone restart nothing. If the app already has a front page, do not replace it: use `public/live/index.html` and say so.
-2. Open the page's address yourself and check it: the name, the counts, real rows in every block that is not locked. A block that says "This could not be read right now" means a wrong class name or key; "Private" on a class that should show means its permissions are still closed.
-3. Keep the draft only when the person says so, as for any code.
+`update_object` or `create_object`, then say what they should have seen, and that they can do the same from the SashiDo Dashboard under Database.
 
-## 4. Make it move, in front of them
-
-This is the moment the person remembers. Give them the address and ask them to open it. Then, while they look:
-
-> Watch the Orders board. I am moving Mira's order to "cooking" now.
-
-Change that row with `update_object`, add one with `create_object`, and say what they should have seen. Tell them they can do the same from the SashiDo Dashboard, under Database.
-
-Then say what is true: which classes anyone can read because of this page, that the page asks for the rows every few seconds while it is open and visible (those are ordinary API requests of the app), and how to close a class again.
-
-## What is not tried
-
-The page was checked in a browser with made-up rows, on a laptop and on a phone. It reads through the app's REST API with the JavaScript key. If a read is refused although the class is open to everyone, say so to the person instead of opening more.
+Then say what is true: which design direction you followed and from which references, which classes anyone can read because of this page, that the page asks for fresh data while it is open, and what you would improve next.

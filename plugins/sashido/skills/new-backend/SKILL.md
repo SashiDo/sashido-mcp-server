@@ -64,7 +64,7 @@ Class permissions say which kind of person may do an operation, not which object
 
 ### A page that shows it working
 
-When the person asked for a page they can open, or the app is new and has nothing to look at yet, read `first-page.md` in this skill and use the page in `first-page-file.md`: a finished page that shows the app's real rows and moves when a row changes. You fill in which classes it shows; you do not design one. It needs a token that may write code. Without one, say so and go on.
+When the person asked for a page they can open, or the app is new and has nothing to look at yet, read `first-page.md` in this skill before any code. It is the first screen of their product, designed for it alone from real design references for that kind of product; there is no template and no two are alike. It needs a token that may write code. Without one, say so and go on.
 
 ## 5. Check your own work
 
