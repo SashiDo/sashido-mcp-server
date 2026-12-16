@@ -12,6 +12,7 @@ This file says what the result must be. How you get there is yours: use everythi
 - **It is the product, not a view of its data.** Its name, its voice, its own words, the thing its user came to do. The person's real rows are what it shows.
 - **Something in it is alive.** A change in the data is seen on the page while someone watches, and it means something in this product.
 - **It works** where its users are: on a phone and on a laptop, quickly, readable by everyone.
+- **It is in front of them fast.** From their yes to a page they can open: two to three minutes, not ten. Nobody waits for a design. Spend the time where it shows. If more time would make it better, they see it first and it gets better while they look.
 - **The person had a say.** They knew the direction before it was built, in a few plain lines, and could change it. If they have a brand already, it leads.
 
 When it is online, give them the address, and while they look, change something real in their data and tell them what to watch. That moment is the point of all of it.
