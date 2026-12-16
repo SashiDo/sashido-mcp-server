@@ -62,6 +62,10 @@ Class permissions say which kind of person may do an operation, not which object
 3. If the project has no Parse SDK yet, add the one for its platform and say that you did.
 4. Write or adjust the sign-up, sign-in and the first save and query against the typed models, if the person asked for working screens.
 
+### A page that shows it working
+
+When the person asked for a page they can open, or the app is new and has nothing to look at yet, read `first-page.md` in this skill and use the page in `first-page-file.md`: a finished page that shows the app's real rows and moves when a row changes. You fill in which classes it shows; you do not design one. It needs a token that may write code. Without one, say so and go on.
+
 ## 5. Check your own work
 
 Call `get_app_advice`. Fix what it reports about the classes you made. Then, if you can, run the app or a small script: sign up, save one object, read it back, and try to read it without signing in, which must fail.
