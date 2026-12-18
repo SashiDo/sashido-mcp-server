@@ -89,10 +89,10 @@ A connection made this way shows under **Account › Access Tokens** as *Connect
 The SashiDo skills work in any agent that reads Agent Skills. To install them without the installer above:
 
 ```bash
-npx skills add sashido/sashido-mcp-server
+npx skills add sashido/agent-skills
 ```
 
-Add `--skill new-backend` for one skill, or `--list` to see them first. The skills call the SashiDo tools, so the server still has to be connected: `https://mcp.sashido.io/mcp`.
+Add `--skill sashido-new-backend` for one skill, or `--list` to see them first. They are the same skills under their own names (`sashido-backend`, `sashido-new-backend` and so on), in [sashido/agent-skills](https://github.com/sashido/agent-skills). The skills call the SashiDo tools, so the server still has to be connected: `https://mcp.sashido.io/mcp`.
 
 ### Gemini CLI
 
