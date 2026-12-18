@@ -1,0 +1,21 @@
+{
+  "$schema": "https://skills.sh/schemas/skills.sh.schema.json",
+  "notGrouped": "bottom",
+  "groupings": [
+    {
+      "title": "Start here",
+      "description": "Anything about an app's backend or about SashiDo.",
+      "skills": ["backend"]
+    },
+    {
+      "title": "Build",
+      "description": "A backend from a description, server code, a frontend, a dashboard.",
+      "skills": ["new-backend", "server-code", "frontend", "dashboards"]
+    },
+    {
+      "title": "Run",
+      "description": "Find what is wrong, check before launch, upgrade Parse Server.",
+      "skills": ["diagnose", "ready-to-ship", "upgrade-parse-server"]
+    }
+  ]
+}

@@ -15,6 +15,7 @@ const server = read("server.json");
 const claudePlugin = read("plugins/sashido/.claude-plugin/plugin.json");
 const cursorPlugin = read(".cursor-plugin/plugin.json");
 const antigravityPlugin = read("plugins/sashido/.antigravity-plugin/plugin.json");
+const geminiExtension = read("gemini-extension.json");
 
 describe("what a release publishes", () => {
   it("has one version everywhere", () => {
@@ -26,6 +27,7 @@ describe("what a release publishes", () => {
     expect(claudePlugin.version).toBe(SERVER_VERSION);
     expect(cursorPlugin.version).toBe(SERVER_VERSION);
     expect(antigravityPlugin.version).toBe(SERVER_VERSION);
+    expect(geminiExtension.version).toBe(SERVER_VERSION);
     // the skills say their version, and the server's instructions the current one
     expect(readFileSync(new URL("../plugins/sashido/skills/backend/SKILL.md", import.meta.url), "utf8")).toContain(
       `These skills are version ${SERVER_VERSION}.`,
@@ -37,6 +39,14 @@ describe("what a release publishes", () => {
     expect(server.name).toBe(pkg.mcpName);
     expect(server.name).toMatch(/^[a-zA-Z0-9.-]+\/[a-zA-Z0-9._-]+$/);
     expect(server.packages[0].identifier).toBe(pkg.name);
+  });
+
+  it("asks nobody for a token to reach the hosted server: they sign in", () => {
+    // a catalog that reads server.json shows a required header as a field to fill
+    for (const header of server.remotes[0].headers ?? []) {
+      expect(header.isRequired, header.name).toBe(false);
+    }
+    expect(geminiExtension.mcpServers.sashido).toEqual({ httpUrl: "https://mcp.sashido.io/mcp" });
   });
 
   it("fits the registry's limits", () => {

@@ -84,6 +84,22 @@ then `/mcp`, choose `sashido`, and sign in.
 
 A connection made this way shows under **Account › Access Tokens** as *Connected by signing in*, with everything it may do in words, and **Disconnect** ends it. It stays connected while it is used and ends after 90 days without use. A password change ends every connection.
 
+### Only the skills
+
+The SashiDo skills work in any agent that reads Agent Skills. To install them without the installer above:
+
+```bash
+npx skills add sashido/sashido-mcp-server
+```
+
+Add `--skill new-backend` for one skill, or `--list` to see them first. The skills call the SashiDo tools, so the server still has to be connected: `https://mcp.sashido.io/mcp`.
+
+### Gemini CLI
+
+```bash
+gemini extensions install https://github.com/sashido/sashido-mcp-server
+```
+
 ### With an access token
 
 #### 1. Create an access token

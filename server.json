@@ -16,14 +16,14 @@
       "headers": [
         {
           "name": "Authorization",
-          "description": "Bearer and a SashiDo personal access token",
-          "isRequired": true,
+          "description": "Leave empty to sign in: the server asks your client to open the SashiDo Dashboard, where you choose the apps and what the assistant may do. Only for a client that cannot sign in: Bearer and a SashiDo personal access token",
+          "isRequired": false,
           "isSecret": true,
           "value": "Bearer {token}",
           "variables": {
             "token": {
-              "description": "A SashiDo personal access token (Dashboard: Account > Access Tokens). Read-only is the safe start.",
-              "isRequired": true,
+              "description": "Only for a client that cannot sign in: a SashiDo personal access token (Dashboard: Account > Access Tokens). Read-only is the safe start.",
+              "isRequired": false,
               "isSecret": true
             }
           }

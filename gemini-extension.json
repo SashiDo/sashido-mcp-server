@@ -1,0 +1,11 @@
+{
+  "name": "sashido",
+  "version": "0.7.0",
+  "description": "Managed Parse Server backend that your assistant can create, deploy and debug: database, users, realtime, push, files, cloud code.",
+  "mcpServers": {
+    "sashido": {
+      "httpUrl": "https://mcp.sashido.io/mcp"
+    }
+  },
+  "contextFileName": "GEMINI.md"
+}
