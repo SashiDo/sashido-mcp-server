@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFil
 import { tmpdir } from "os";
 import { join } from "path";
 import { beforeEach, describe, expect, it } from "vitest";
-import { MCP_URL, Shell, TOKEN_ENV, bundledSkillsDir, install, runCommand, standaloneSkill, status, uninstall, zedSettingsFile, zedWithServer } from "../src/install/index.js";
+import { MCP_URL, Shell, TOKEN_ENV, bundledSkillsDir, install, runCommand, standaloneSkill, exportSkills, CONNECT_NOTE, status, uninstall, zedSettingsFile, zedWithServer } from "../src/install/index.js";
 import { SERVER_VERSION } from "../src/version.js";
 
 // The installer writes into a person's home folder and runs their editors'
@@ -337,5 +337,27 @@ describe("a skill outside the plugin", () => {
   it("carries the prefix in its name and in every mention of a sibling", () => {
     const out = standaloneSkill("---\nname: backend\ndescription: x\n---\nUse `diagnose`, then `get_app`.", ["backend", "diagnose"]);
     expect(out).toBe("---\nname: sashido-backend\ndescription: x\n---\nUse `sashido-diagnose`, then `get_app`.");
+  });
+});
+
+describe("the skills for a registry", () => {
+  it("stand by themselves: prefixed, each saying how to connect first", () => {
+    const out = mkdtempSync(join(tmpdir(), "sashido-skills-"));
+    const written = exportSkills(bundledSkillsDir(), out);
+    const names = readdirSync(bundledSkillsDir()).filter((n) => existsSync(join(bundledSkillsDir(), n, "SKILL.md")));
+    expect(written.length).toBe(names.length);
+    for (const name of names) {
+      const folder = join(out, "skills", `sashido-${name}`);
+      const skill = readFileSync(join(folder, "SKILL.md"), "utf8");
+      expect(skill.startsWith(`---\nname: sashido-${name}\ndescription: `)).toBe(true);
+      expect(skill).toContain(CONNECT_NOTE);
+      // the pages beside it come along, and no sibling is named without the prefix
+      for (const file of readdirSync(join(bundledSkillsDir(), name)).filter((f) => f.endsWith(".md"))) {
+        expect(existsSync(join(folder, file)), `${name}/${file}`).toBe(true);
+      }
+      for (const sibling of names) {
+        expect(skill.includes(`\`${sibling}\``), `${name} names ${sibling}`).toBe(false);
+      }
+    }
   });
 });

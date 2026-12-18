@@ -219,6 +219,39 @@ export function standaloneSkill(text: string, names: string[]): string {
   return out;
 }
 
+/**
+ * What a skill says first when it was installed by itself (from a skills
+ * registry), where nothing has connected the assistant to SashiDo yet.
+ */
+export const CONNECT_NOTE = [
+  '> **These skills use the SashiDo tools.** If no `sashido` tools are available to you, the assistant is not connected yet:',
+  '> ask the person to run `npx @sashido/mcp-server@latest install` in a terminal, sign in in the browser that opens, and restart the editor.',
+  '> Never ask for a token or a key. More: <https://www.sashido.io/en/docs/developers/agent-setup.md>',
+].join('\n');
+
+/**
+ * Writes the skills as a skills registry wants them: `<out>/skills/sashido-<name>/`,
+ * each standing by itself, with the note on connecting in its SKILL.md.
+ * Returns the folders it wrote.
+ */
+export function exportSkills(skillsDir: string, out: string): string[] {
+  const names = listSkills(skillsDir);
+  const written: string[] = [];
+  for (const name of names) {
+    const folder = join(out, 'skills', `${PREFIX}${name}`);
+    mkdirSync(folder, { recursive: true });
+    for (const file of readdirSync(join(skillsDir, name)).filter((f) => f.endsWith('.md'))) {
+      let text = standaloneSkill(readFileSync(join(skillsDir, name, file), 'utf8'), names);
+      if (file === 'SKILL.md') {
+        text = text.replace(/^(---\n[\s\S]*?\n---\n)/, `$1\n${CONNECT_NOTE}\n`);
+      }
+      writeFileSync(join(folder, file), text);
+    }
+    written.push(folder);
+  }
+  return written;
+}
+
 function listSkills(skillsDir: string): string[] {
   return readdirSync(skillsDir, { withFileTypes: true })
     .filter((d) => d.isDirectory() && existsSync(join(skillsDir, d.name, 'SKILL.md')))
@@ -700,6 +733,19 @@ export async function runCommand(argv: string[], options: InstallOptions = {}): 
     const healthy = await doctor({ home: ctx.home, shell: ctx.shell, env: process.env, fetch, log: ctx.log, only });
     if (!healthy) {
       process.exitCode = 1;
+    }
+    return true;
+  }
+  // for a release: the skills as a registry's repository holds them
+  if (command === 'export-skills') {
+    const out = argv[1];
+    if (!out || out.startsWith('--')) {
+      ctx.log('Say where to write them: export-skills <folder>');
+      process.exitCode = 1;
+      return true;
+    }
+    for (const folder of exportSkills(ctx.skillsDir, out)) {
+      ctx.log(`  skill ${folder}`);
     }
     return true;
   }
