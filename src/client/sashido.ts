@@ -280,6 +280,8 @@ export interface DashboardWidgetValues {
   value?: number;
   previous?: number;
   points?: Array<{ t: number; v: number }>;
+  /** each point stands for several readings; chosen false: more than fit, and nobody said how */
+  together?: { seconds: number; take: string; chosen?: boolean };
   rows?: Array<{ label: string; value: number }>;
   limit?: number;
   error?: string;

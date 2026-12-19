@@ -18,7 +18,7 @@ export const WIDGET_FORMAT = [
   "Sources:",
   "- platform: what SashiDo measures. metric: requests, requests.api, requests.cloud, traffic, traffic.api, traffic.files, database.storage, database.objects, files.storage, files.count (period 7d, 30d, 12m) or engine.cpu, engine.memory, engine.eventLoop, engine.restarts (period 1h, 6h, 24h, 7d, 30d). Never rows, a pie or a donut.",
   "- data: counted on a class of the app when the dashboard is looked at. className, measure (count, sum, avg; sum and avg need field), dateField (default createdAt), period (today, 7d, 30d), where (field: value, \"equal to\" only, at most 3), and for rows, a pie and a donut groupBy. Only for a class of at most 50,000 objects.",
-  "- prepared: a number the app keeps ready in its SashiDoDashboardStat class. key (e.g. orders.paid); for bars, a line and an area also period (24h, 7d, 30d). The way for large classes and for numbers that should be fresh.",
+  "- prepared: a number the app keeps ready in its SashiDoDashboardStat class. key (e.g. orders.paid); for bars, a line and an area also period (24h, 7d, 30d), and optionally every (5m, 10m, 15m, 30m, 1h, 2h, 6h, 1d) and take (highest, lowest, average, sum): what one point of the chart stands for. Choose them by what the person wants to see, and say it back to them: amounts (orders, sign-ups) are summed, a level (people online, an answer time) is averaged, or its highest shown when the spikes matter. Left out, every reading is shown while they fit; with more than 400 a line shows the highest and bars the sum, and the chart says so. The way for large classes and for numbers that should be fresh.",
   "- function: a cloud function of the app that answers { value }, { points: [{ t, v }] } or { rows: [{ label, value }] }. function: its name. For what must be worked out at the moment of asking.",
   "- ratio: one number widget divided by another. top, bottom: their ids. Shown as a percentage.",
   "A widget of the type combo shows 2 to 4 things over time in one chart, to see how they move together. It has no source of its own but series: a list, each with title, as (bars, line, area), a source with its fields (platform, data, prepared or function), and optionally axis (\"right\" for a second scale, when the two are of different sizes), format, and for bars stack (true: on top of the other stacked bars instead of beside them).",
@@ -89,7 +89,11 @@ function numbers(values: DashboardWidgetValues | undefined): string {
       return "no points in this period";
     }
     const all = points.map((point) => point.v);
-    return `${points.length} points${unit}, last ${all[all.length - 1]}, highest ${Math.max(...all)}`;
+    const one = values.together;
+    const each = one
+      ? `, each the ${one.take} of ${one.seconds / 60} minutes${one.chosen ? "" : " (more readings than fit and the widget does not say how: ask the person, then set every and take)"}`
+      : "";
+    return `${points.length} points${unit}, last ${all[all.length - 1]}, highest ${Math.max(...all)}${each}`;
   }
   return "no numbers";
 }
