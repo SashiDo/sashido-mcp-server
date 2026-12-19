@@ -3,6 +3,9 @@ import { isSensitiveEnvValue, isSensitiveEnvVar, redactEnvVars } from "../src/to
 
 // Every value here is made up.
 
+// in pieces: whole, GitHub takes the made-up address for a real one and refuses the push
+const SLACK_LIKE = ["https://hooks.slack.com", "services", "T" + "0".repeat(8), "B" + "0".repeat(8), "X".repeat(24)].join("/");
+
 describe("list_env_vars hides what is secret", () => {
   it("by the name of the variable", () => {
     for (const name of ["MASTER_KEY", "DB_PASSWORD", "API_TOKEN", "SMTP_PASS", "SENTRY_DSN", "SLACK_WEBHOOK_URI", "MY_HOOK", "MONGO_URL"]) {
@@ -12,7 +15,7 @@ describe("list_env_vars hides what is secret", () => {
 
   it("by the value, whatever the name: an address that works as a credential", () => {
     // found on 19 December 2026: a Slack webhook came back in clear
-    expect(isSensitiveEnvVar("NOTIFY_URI", "https://hooks.slack.com/services/made-up")).toBe(true);
+    expect(isSensitiveEnvVar("NOTIFY_URI", SLACK_LIKE)).toBe(true);
     expect(isSensitiveEnvVar("ALERTS", "https://discord.com/api/webhooks/123456789012345678/abcDEF123ghiJKL456mnoPQR789stu")).toBe(true);
     expect(isSensitiveEnvVar("STORE", "mongodb://app:made-up@db.example.com:27017/app")).toBe(true);
     expect(isSensitiveEnvVar("QUEUE", "redis://queue.example.com:6379/0")).toBe(true);
@@ -68,7 +71,7 @@ describe("list_env_vars hides what is secret", () => {
   it("redacts the value and keeps the name", () => {
     expect(redactEnvVars([
       { name: "NODE_ENV", value: "production" },
-      { name: "NOTIFY_URI", value: "https://hooks.slack.com/services/made-up" },
+      { name: "NOTIFY_URI", value: SLACK_LIKE },
     ])).toEqual([
       { name: "NODE_ENV", value: "production" },
       { name: "NOTIFY_URI", value: "[REDACTED]" },
