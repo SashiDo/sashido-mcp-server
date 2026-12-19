@@ -1,3 +1,4 @@
+import { parseSettings } from './jsonc.js';
 import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { SERVER_VERSION } from '../version.js';
@@ -132,7 +133,7 @@ function claudeChecks(o: DoctorOptions): Check[] {
 function cursorChecks(o: DoctorOptions): Check[] {
   const file = join(o.home, '.cursor', 'mcp.json');
   try {
-    const servers = (JSON.parse(readFileSync(file, 'utf8')) as { mcpServers?: Record<string, { url?: string }> }).mcpServers ?? {};
+    const servers = (parseSettings(readFileSync(file, 'utf8')) as { mcpServers?: Record<string, { url?: string }> }).mcpServers ?? {};
     if (servers.sashido) {
       return [{ level: 'ok', what: 'Cursor: the `sashido` server is in ~/.cursor/mcp.json.' }];
     }
@@ -152,7 +153,7 @@ function codexChecks(o: DoctorOptions): Check[] {
 
 function vscodeChecks(o: DoctorOptions): Check[] {
   try {
-    const servers = (JSON.parse(readFileSync(vscodeMcpFile(o.home), 'utf8')) as { servers?: Record<string, unknown> }).servers ?? {};
+    const servers = (parseSettings(readFileSync(vscodeMcpFile(o.home), 'utf8')) as { servers?: Record<string, unknown> }).servers ?? {};
     if (servers.sashido) {
       return [{ level: 'ok', what: 'VS Code: the `sashido` server is in the user profile. It signs in when it is started ("MCP: List Servers").' }];
     }

@@ -408,6 +408,11 @@ function installCursor(ctx: Ctx, manifest: Manifest): boolean {
     ctx.log(`  kept the "sashido" server already in ${file}: it isn't ours to replace`);
     return true;
   }
+  if (existing && manifest.mcp.indexOf(file) === -1) {
+    // the same as ours and there before us: uninstall must leave it
+    ctx.log(`  the "sashido" server is already in ${file}`);
+    return true;
+  }
   ctx.log(`  server "sashido" in ${file}`);
   if (!ctx.dryRun) {
     servers.sashido = entry;
