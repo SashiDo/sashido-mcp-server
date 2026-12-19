@@ -175,7 +175,7 @@ Started without `SASHIDO_ACCESS_TOKEN`, the local server still runs and lists it
 /plugin install sashido --marketplace sashido/sashido-mcp-server
 ```
 
-It asks for the access token once and keeps it in secure storage. The plugin connects to the hosted server.
+Then run `/mcp`, choose sashido and sign in: the browser opens SashiDo, you choose the apps and what it may do, and there is no token to enter. The plugin connects to the hosted server.
 
 **In a container**
 

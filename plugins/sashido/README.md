@@ -6,24 +6,22 @@ With it Claude can create an app, design the classes and their permissions, gene
 
 ## Setup
 
-1. In the [SashiDo Dashboard](https://dashboard.sashido.io) open **Account › Access Tokens** and create a token. Choose what it may do and which apps it reaches. Read-only is the safe start.
-2. Install the plugin. In Claude Code:
+1. Install the plugin. In Claude Code:
 
    ```
    /plugin install sashido --marketplace sashido/sashido-mcp-server
    ```
 
-   It asks for the token once and keeps it in secure storage.
-
-   From a terminal the same is two steps, because the command doesn't ask for the token:
+   or from a terminal (run it again later to update):
 
    ```
    npx @sashido/mcp-server@latest install --claude
    ```
 
-   (it runs `claude plugin install sashido --marketplace sashido/sashido-mcp-server` for you, over HTTPS; run it again later to update)
+   The marketplace is cloned over SSH; without a GitHub SSH key set `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` first. The terminal command uses HTTPS by itself.
+2. Sign in. In Claude Code run `/reload-plugins`, then `/mcp`, choose sashido and sign in. The browser opens SashiDo, where you choose which apps it works in and what it may do: Look only, Look and change, or the permissions one by one under Custom. There is no token to enter.
 
-   then, in Claude Code, `/mcp`, choose sashido and sign in (the browser opens SashiDo; there is no token to enter), and `/reload-plugins`. The marketplace is cloned over SSH; without a GitHub SSH key set `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` first.
+To give it more later, disconnect it in the SashiDo Dashboard under **Account › Access Tokens** and sign in again.
 
 The plugin connects to the hosted SashiDo MCP server at `https://mcp.sashido.io/mcp`. Nothing is installed on your machine and no secret is stored in a file.
 
