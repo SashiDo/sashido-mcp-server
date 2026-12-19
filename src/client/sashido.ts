@@ -6,6 +6,7 @@ import { FieldSetting, FieldSettingInput, FieldSettingSaved, SavedView, ViewInpu
 import { ClassIndexes, IndexCheck, IndexCreated, IndexFieldInput } from './indexes.js';
 import { ProcessMetrics, ProcessMetricsRange } from './metrics.js';
 import { CodeDraft, CodeOperation, DraftChange, DraftFile, RepositoryFile, DraftSettings } from './code.js';
+import { PushDraft, PushDraftBody } from './pushDrafts.js';
 
 export interface Replicas {
   auto: boolean;
@@ -924,6 +925,43 @@ export class SashidoClient {
       }
       throw error;
     }
+  }
+
+  // Push drafts - /apps/{appObjectId}/push/drafts: a push that is written
+  // and not sent. Reading needs apps:read, writing data:write. The person
+  // sends a draft from the dashboard; no call here does.
+  private draftsPath(appObjectId: string, draftId?: string): string {
+    const drafts = `/apps/${encodeURIComponent(appObjectId)}/push/drafts`;
+    return draftId === undefined ? drafts : `${drafts}/${encodeURIComponent(draftId)}`;
+  }
+
+  /** The drafts that are not sent or discarded, the newest first */
+  async listPushDrafts(appObjectId: string): Promise<PushDraft[]> {
+    const response = await this.client.get<{ data: PushDraft[] }>(this.draftsPath(appObjectId));
+    return (response.data && response.data.data) || [];
+  }
+
+  /** One draft, in whatever state: draft, waiting, sent or discarded */
+  async getPushDraft(appObjectId: string, draftId: string): Promise<PushDraft> {
+    const response = await this.client.get<{ data: PushDraft }>(this.draftsPath(appObjectId, draftId));
+    return response.data.data;
+  }
+
+  async createPushDraft(appObjectId: string, body: PushDraftBody): Promise<PushDraft> {
+    const response = await this.client.post<{ data: PushDraft }>(this.draftsPath(appObjectId), body);
+    return response.data.data;
+  }
+
+  /** Writes the draft again, whole: what is left out is no longer in it */
+  async updatePushDraft(appObjectId: string, draftId: string, body: PushDraftBody): Promise<PushDraft> {
+    const response = await this.client.put<{ data: PushDraft }>(this.draftsPath(appObjectId, draftId), body);
+    return response.data.data;
+  }
+
+  /** Marks it discarded; the API lets a token discard only a draft it wrote */
+  async discardPushDraft(appObjectId: string, draftId: string): Promise<PushDraft> {
+    const response = await this.client.delete<{ data: PushDraft }>(this.draftsPath(appObjectId, draftId));
+    return response.data.data;
   }
 
   // Environment Variables - GET /apps/{appObjectId}/env
