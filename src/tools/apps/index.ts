@@ -7,13 +7,13 @@ export function registerAppTools(server: ToolServer, ctx: ToolContext): void {
   // List Apps
   server.tool(
     "list_apps",
-    "The SashiDo apps this token can reach, each with its objectId, name and dashboardUrl (the app in the SashiDo Dashboard: give the person a link to it, or to one of its pages under it, e.g. dashboardUrl + \"/browser/Order\"). Start here: the other tools take an app's objectId.",
+    "The SashiDo account this connection works in and the apps it can reach, each with its objectId, name and dashboardUrl (the app in the SashiDo Dashboard: give the person a link to it, or to one of its pages under it, e.g. dashboardUrl + \"/browser/Order\"). Start here: the other tools take an app's objectId.",
     {
     },
     async (args, extra) => {
       const auth = getAuthFromRequest(args, extra);
       const client = new SashidoClient(auth);
-      const apps = await client.listApps();
+      const { account, apps } = await client.accountAndApps();
       // A connection limited to some apps, or to none until the person
       // allows one, sees a short or an empty list. Said here, so an empty
       // list is not read as "this account has no apps".
@@ -30,6 +30,8 @@ export function registerAppTools(server: ToolServer, ctx: ToolContext): void {
             type: "text" as const,
             text: JSON.stringify(apps, null, 2),
           },
+          // a person with two accounts has to know which one this is
+          ...(account ? [{ type: "text" as const, text: `This connection works in the SashiDo account ${account}. Say so when the person has more than one account, or looks for an app that is not here. Another account is a connection of its own, with another name, or its app is shared with this account as a collaborator.` }] : []),
           ...(note ? [{ type: "text" as const, text: note }] : []),
         ],
       };

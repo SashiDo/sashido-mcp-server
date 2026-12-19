@@ -519,6 +519,11 @@ export class SashidoClient {
   // Apps - uses /users/info endpoint which returns apps under products.apps
   // SECURITY: Filters out sensitive credentials before returning
   async listApps(): Promise<App[]> {
+    return (await this.accountAndApps()).apps;
+  }
+
+  /** The apps, and whose account this connection works in (its sign-in email) */
+  async accountAndApps(): Promise<{ account: string | null; apps: App[] }> {
     const response = await this.client.get<{
       data: {
         user: Record<string, unknown>;
@@ -529,8 +534,9 @@ export class SashidoClient {
     }>('/users/info');
 
     // Deep sanitize each app to remove ALL sensitive data
-    const apps = response.data.data.products.apps;
-    return apps.map((app) => {
+    const { user, products } = response.data.data;
+    const account = [user?.['username'], user?.['email']].find((v): v is string => typeof v === 'string' && v !== '') ?? null;
+    const apps = products.apps.map((app) => {
       const clean = this.deepSanitize(app) as App;
       // the Dashboard finds an app by "<objectId>-<slug>"
       if (clean.objectId && clean.slug) {
@@ -538,6 +544,7 @@ export class SashidoClient {
       }
       return clean;
     });
+    return { account, apps };
   }
 
   // A request to SashiDo support: POST /apps/{id}/support about an app, POST /support about none
