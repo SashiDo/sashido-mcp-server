@@ -217,7 +217,7 @@ A client only sees the tools its token and options allow. The SashiDo API checks
 
 ## Tools
 
-128 tools in these groups (the names are what `features` takes):
+129 tools in these groups (the names are what `features` takes):
 
 | Group | Tools |
 |---|---|
@@ -229,7 +229,7 @@ A client only sees the tools its token and options allow. The SashiDo API checks
 | `deployments` | `get_deployment_info`, `deploy_app`, `cancel_deployment` |
 | `infrastructure` | `get_app_infrastructure`, `wait_for_deployment`, `list_parse_server_versions`, `change_parse_server_version` |
 | `engines` | `list_engines`, `set_engine`, `scale_app`, `set_high_availability` |
-| `health` | `check_app_health` |
+| `health` | `check_app_health`; `get_server_report`: why the server is down or restarts, read without it: what its containers print, how it ended, what the last build changed, variables that are not set |
 | `metrics` | `get_process_metrics`: CPU, memory, event loop lag and restarts over time, what each engine uses against its limits, and what stands out with what to do about it; `get_app_metrics`: requests, traffic, database and file storage by day, with the change over the period and the highest day |
 | `support` | `contact_support`: a request to SashiDo support in your name, about an app or none (a region on request, billing), sent only after you read it and say yes (scope `support:write`). `send_feedback`: what you think (something you liked, something confusing, a wish), passed on to SashiDo's team after you read it and say yes; not a ticket |
 | `guides` | `dashboard_guide`: where and how something is done in the SashiDo Dashboard, from the guides for AI agents that come with the server: the page, the steps, the tool that does the same. With no topic it lists them (scope `account:read`) |

@@ -105,6 +105,8 @@ export const TOOL_POLICY: Record<string, ToolPolicy> = {
   scale_app: write("apps:write"),
   set_high_availability: write("apps:write"),
   check_app_health: read("apps:read"),
+  // what the containers print and what a build changed: logs and code (the API asks for apps:read and data:read too)
+  get_server_report: { ...read("logs:read"), also: "data:read" },
   // CPU, memory, event loop lag and restarts over time, with what stands out
   get_process_metrics: read("apps:read"),
   // requests, traffic, database and file storage by day

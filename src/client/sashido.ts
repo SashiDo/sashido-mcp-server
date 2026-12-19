@@ -1,3 +1,4 @@
+import type { ServerReport } from "./serverReport.js";
 import axios, { AxiosInstance, AxiosError } from 'axios';
 import { appConfig } from '../config.js';
 import { auditHeaders } from '../audit.js';
@@ -599,6 +600,22 @@ export class SashidoClient {
       return Array.isArray(response.data && response.data.data) ? response.data.data : null;
     } catch (e) {
       if (e instanceof SashidoApiError && e.statusCode === 404) {
+        return null;
+      }
+      throw e;
+    }
+  }
+
+  /** Why the app's server is down, read without it; null when the API doesn't have it yet */
+  async getServerReport(appObjectId: string): Promise<ServerReport | null> {
+    try {
+      const response = await this.client.get<{ data: ServerReport }>(
+        `/apps/${encodeURIComponent(appObjectId)}/server-report`,
+      );
+      return (response.data && response.data.data) || null;
+    } catch (e) {
+      // no such route answers 404 without a code; "App not found" has one
+      if (e instanceof SashidoApiError && e.statusCode === 404 && e.code === undefined) {
         return null;
       }
       throw e;

@@ -1,13 +1,15 @@
 import { ToolContext, ToolServer } from '../../context.js';
 import { z } from 'zod';
+import { registerServerReport } from './report.js';
 
 export function registerHealthTools(server: ToolServer, ctx: ToolContext): void {
+  registerServerReport(server, ctx);
   const getParseClient = async (args: { appObjectId: string }, _extra?: unknown) =>
     ctx.parse(args.appObjectId);
   // Check App Health
   server.tool(
     'check_app_health',
-    "Whether an app's Parse Server answers right now. Use it after a deployment or when clients report errors. For how it has been doing over time, and why, use get_process_metrics.",
+    "Whether an app's Parse Server answers right now. Use it after a deployment or when clients report errors. For how it has been doing over time, and why, use get_process_metrics; when it does not answer, get_server_report.",
     {
       appObjectId: z.string().describe('The application object ID'),
     },
@@ -46,7 +48,7 @@ export function registerHealthTools(server: ToolServer, ctx: ToolContext): void 
           content: [
             {
               type: 'text' as const,
-              text: `❌ Health check failed: ${message}\n\nThe app may be down, not deployed, or unreachable.`,
+              text: `❌ Health check failed: ${message}\n\nThe app may be down, not deployed, or unreachable. get_server_report says why: it is read without the server.`,
             },
           ],
         };

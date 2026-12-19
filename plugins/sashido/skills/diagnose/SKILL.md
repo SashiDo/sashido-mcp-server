@@ -17,7 +17,7 @@ Start from what the person reported, and get the time it started if they know it
 - **An error, something fails**: `get_error_logs` first. An error names the function or the kind of data and the message.
 - **"It worked before", "what changed"**: `get_deployment_info` first. It shows what started each deployment (a build and its commit, a setting, an environment variable) and who.
 - **"It got slower over weeks", "did traffic grow?", "the database is big"**: `get_app_metrics` first. It shows requests, traffic, database and file storage by day, the change over the period and the highest day.
-- **Not answering at all**: `check_app_health`, then `list_builds` and `get_build_log` if the last build failed.
+- **Not answering at all, or "my classes and code are gone"**: `check_app_health`, and when it fails `get_server_report`. It is read without the app's server: what the containers print, with the lines before a crash that never reach the logs, how the process ended, what the last build changed, the variables the code reads that are not set. The data is in the database and is not gone; say so first. If the last build failed, `list_builds` and `get_build_log`.
 
 Then get the other two. The answer is almost always where they meet.
 
@@ -33,7 +33,8 @@ Typical pictures:
 | CPU at the limit, event loop lag high, in step with traffic | Too little engine for the load, or one heavy operation |
 | Event loop lag high with CPU low | Something blocking: a synchronous call, a huge query result |
 | Errors start exactly at a deployment | That deployment: its commit or its changed setting |
-| Restarts with no memory growth | A crash: the error log has the stack |
+| Restarts with no memory growth | A crash: the error log has the stack, or `get_server_report` when it crashes before the logs are written |
+| `api` is "Starting" for minutes | Something that runs when the cloud code loads does not end: a connection or a request it waits for, often because a variable is not set. The last line the container printed tells how far it got |
 | Nothing changed on our side, errors on calls to another service | That service, or its key in the environment variables |
 | Requests a day grew steadily, CPU with them | Load: more engines or a bigger one, after checking for one heavy query |
 | Objects and index size grew, queries got slower, requests did not | A query without an index for its filter: `get_app_advice` names it; `list_indexes` shows what the class has, `check_index` what a new one would do, `create_index` asks for it |
