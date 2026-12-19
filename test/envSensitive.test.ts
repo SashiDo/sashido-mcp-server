@@ -49,6 +49,22 @@ describe("list_env_vars hides what is secret", () => {
     }
   });
 
+  it("shows the public keys a client app is shipped with", () => {
+    const id = "aB3dE6gH9jK2mN5pQ8sT1vW4xY7zA0cD3fG6hJ9k";
+    for (const name of ["APP_ID", "PARSE_APP_ID", "APPLICATION_ID", "CLIENT_KEY", "PARSE_JAVASCRIPT_KEY", "JS_KEY", "DOTNET_KEY", "NEXT_PUBLIC_PARSE_APP_ID", "TURNSTILE_SITE_KEY"]) {
+      expect([name, isSensitiveEnvVar(name, id)]).toEqual([name, false]);
+    }
+    expect(isSensitiveEnvVar("STRIPE_PUBLISHABLE_KEY", "pk_live_madeup")).toBe(false);
+  });
+
+  it("does not trust a public name that holds a secret", () => {
+    for (const name of ["MASTER_KEY", "REST_API_KEY", "WEBHOOK_KEY", "CLIENT_SECRET", "PUBLIC_MASTER_KEY", "NEXT_PUBLIC_SECRET"]) {
+      expect([name, isSensitiveEnvVar(name, "aB3dE6gH9jK2mN5pQ8sT1vW4")]).toEqual([name, true]);
+    }
+    expect(isSensitiveEnvVar("CLIENT_KEY", "sk_live_madeup")).toBe(true);
+    expect(isSensitiveEnvVar("VITE_DB", "mongodb://app:made-up@db.example.com/app")).toBe(true);
+  });
+
   it("redacts the value and keeps the name", () => {
     expect(redactEnvVars([
       { name: "NODE_ENV", value: "production" },

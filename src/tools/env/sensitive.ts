@@ -119,7 +119,39 @@ export function isSensitiveEnvValue(value: unknown): boolean {
   return looksRandom(text);
 }
 
+// What every client app is shipped with: the app ID, the client, JavaScript
+// and .NET keys, and what a name calls public. get_app gives these too. An
+// assistant needs them to set a project up (the owner, 19 December 2026).
+const PUBLIC_NAMES = [
+  /(^|_)(APP|APPLICATION)_?ID$/i,
+  /(^|_)(CLIENT|JAVASCRIPT|JS|DOT_?NET)_?KEY$/i,
+  /^(NEXT_PUBLIC|VITE|REACT_APP|EXPO_PUBLIC|NUXT_PUBLIC|PUBLIC)_/i,
+  /(^|_)(PUBLISHABLE|SITE)_?KEY$/i,
+];
+
+// A name that says public does not make these public
+const NEVER_PUBLIC = /secret|master|private|password|token|credential/i;
+
+// Keys a service itself calls publishable
+const PUBLISHABLE_VALUE = /^pk[-_](live|test)[-_]/;
+
+function isPublicByName(name: string, value: unknown): boolean {
+  if (NEVER_PUBLIC.test(name) || !PUBLIC_NAMES.some((pattern) => pattern.test(name))) {
+    return false;
+  }
+  const text = String(value === undefined || value === null ? "" : value).trim();
+  // a secret put under a public name by mistake is still hidden
+  if (PUBLISHABLE_VALUE.test(text)) {
+    return true;
+  }
+  const url = urlOf(text);
+  return !(PRIVATE_KEY.test(text) || JWT.test(text) || KEY_PREFIXES.test(text) || (url && urlCarriesSecret(url)));
+}
+
 export function isSensitiveEnvVar(name: string, value?: unknown): boolean {
+  if (isPublicByName(name, value)) {
+    return false;
+  }
   return SENSITIVE_NAMES.some((pattern) => pattern.test(name)) || isSensitiveEnvValue(value);
 }
 

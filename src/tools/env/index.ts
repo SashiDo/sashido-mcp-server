@@ -9,7 +9,7 @@ export function registerEnvTools(server: ToolServer, ctx: ToolContext): void {
   // SECURITY: Redacts values of sensitive env vars
   server.tool(
     "list_env_vars",
-    "An app's environment variables (process.env in its cloud code). Values that look secret are redacted. Use it to check what the cloud code is configured with.",
+    "An app's environment variables (process.env in its cloud code). Values that look secret are redacted; the public ones every client app is shipped with (the app ID, the client and JavaScript keys) are shown, and get_app gives them too. Use it to check what the cloud code is configured with.",
     {
       appObjectId: z.string().describe("The application object ID"),
     },
