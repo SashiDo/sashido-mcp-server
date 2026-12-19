@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { runCommand } from '../install/index.js';
+import { NPX, runCommand } from '../install/index.js';
 import { startStdioServer } from '../transports/stdio.js';
 
 const args = process.argv.slice(2);
@@ -14,6 +14,11 @@ async function main(): Promise<void> {
       return;
     }
     if (transport === 'stdio') {
+      // an editor starts it with its input connected; a person at a terminal
+      // would look at nothing (a tester took it for frozen, 2026-12-19)
+      if (process.stdin.isTTY) {
+        console.error(`This is the server an editor starts by itself; it now waits for one. To connect your editor, press Ctrl+C and run:\n  ${NPX} @sashido/mcp-server@latest install`);
+      }
       await startStdioServer();
     } else if (transport === 'http') {
       const { startHttpServer } = await import('../transports/http.js');

@@ -276,13 +276,14 @@ function listSkills(skillsDir: string): string[] {
 function installSkills(ctx: Ctx, manifest: Manifest): void {
   const names = listSkills(ctx.skillsDir);
   const root = join(ctx.home, '.agents', 'skills');
+  let written = 0;
   for (const name of names) {
     const folder = join(root, `${PREFIX}${name}`);
     if (existsSync(folder) && manifest.skills.indexOf(folder) === -1) {
       ctx.log(`  kept ${folder}: it was there before and isn't ours to replace`);
       continue;
     }
-    ctx.log(`  skill ${folder}`);
+    written += 1;
     if (!ctx.dryRun) {
       mkdirSync(folder, { recursive: true });
       // SKILL.md and the pages beside it that it sends the assistant to
@@ -295,6 +296,8 @@ function installSkills(ctx: Ctx, manifest: Manifest): void {
     }
   }
   // a skill that a newer version dropped or renamed
+  // one line: eight paths hid what is left to do (a tester, 2026-12-19)
+  ctx.log(`  ${written} skills in ${root}`);
   for (const folder of manifest.skills.slice()) {
     if (names.map((n) => join(root, `${PREFIX}${n}`)).indexOf(folder) === -1) {
       ctx.log(`  removed ${folder}: no longer part of the skills`);

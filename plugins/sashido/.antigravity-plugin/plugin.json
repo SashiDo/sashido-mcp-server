@@ -3,7 +3,7 @@
   "name": "sashido",
   "displayName": "SashiDo",
   "description": "A managed backend your assistant can create, deploy and debug: database, users and sign-in, realtime, push notifications, files and cloud code.",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "logo": "assets/icon.png",
   "suggestedPrompts": [
     "Create a backend for my app on SashiDo",
