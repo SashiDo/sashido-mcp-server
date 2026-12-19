@@ -217,7 +217,7 @@ A client only sees the tools its token and options allow. The SashiDo API checks
 
 ## Tools
 
-129 tools in these groups (the names are what `features` takes):
+130 tools in these groups (the names are what `features` takes):
 
 | Group | Tools |
 |---|---|
@@ -245,7 +245,7 @@ A client only sees the tools its token and options allow. The SashiDo API checks
 | `roles` | `list_roles`, `list_role_members`, `create_role`, `add_user_to_role`, `remove_user_from_role`: who is an admin, who is an editor |
 | `files` | `upload_file`, `upload_file_from_url`*, `upload_file_from_path`* |
 | `cloud-functions` | `call_cloud_function`, `list_cloud_files`, `read_cloud_code` |
-| `code` | `get_code_status`, `read_code_file`, `write_code_file`, `write_code_from_path`*, `add_package`, `delete_code_file`, `discard_code`, `apply_code`, `test_code`, `publish_code`, `wait_for_code`, `update_code_settings`, `restart_app`: server code (`cloud/`) and a website (`public/`) kept as a draft outside the app's repository, loaded into the running app with the reason and the place when it does not load, and published to the repository as one commit when it is ready |
+| `code` | `get_code_status`, `read_code_file`, `write_code_file`, `edit_code_file`, `write_code_from_path`*, `add_package`, `delete_code_file`, `discard_code`, `apply_code`, `test_code`, `publish_code`, `wait_for_code`, `update_code_settings`, `restart_app`: server code (`cloud/`) and a website (`public/`) kept as a draft outside the app's repository, loaded into the running app with the reason and the place when it does not load, and published to the repository as one commit when it is ready |
 | `push` | `draft_push`, `list_push_drafts`, `get_push_draft`, `update_push_draft`, `discard_push_draft`: the assistant writes a push, you review it in the Dashboard (Push Notifications › Send New Push) and send it; `send_push`, `send_push_to_channels` (held for you as a draft unless you turned that off for the app), `get_push_status`, `list_audiences`, `create_audience`, `delete_audience`, `list_available_devices` |
 | `jobs` | `list_available_jobs`, `list_scheduled_jobs`, `get_job_status`, `schedule_job`, `run_job`, `delete_job` |
 | `logs` | `get_logs`, `get_error_logs` |

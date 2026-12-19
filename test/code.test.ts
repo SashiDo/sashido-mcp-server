@@ -92,7 +92,7 @@ const endsAfter = (looks: number, end: Record<string, unknown>) => {
 
 describe("code tools per scope", () => {
   it("shows the changing ones only with code:write, and the restart only with deploy", async () => {
-    const changing = ["write_code_file", "add_package", "delete_code_file", "discard_code", "apply_code", "test_code"];
+    const changing = ["write_code_file", "edit_code_file", "add_package", "delete_code_file", "discard_code", "apply_code", "test_code"];
     const reading = ["get_code_status", "read_code_file", "wait_for_code"];
 
     const coder = await toolNames(CODER);
@@ -248,6 +248,85 @@ describe("the draft", () => {
     api.answers.set("GET /apps/app1/code/base", new ErrorAnswer(409, { code: 330, message: "The app's container can't say." }));
     text = (await call("read_code_file", { appObjectId: "app1", path: "cloud/x.js" }, READER)).content[0]!.text;
     expect(text).toContain("could not say whether the repository has it");
+  });
+
+  describe("edit_code_file", () => {
+    const PAGE = "<h1>Books</h1>\n<p>one</p>\n<p>one</p>\n";
+    const writes = () => api.requests.filter((r) => r.method === "PUT" && r.path === "/apps/app1/code/files");
+    const inDraft = (content: string, encoding = "utf8") =>
+      api.answers.set("GET /apps/app1/code/files", { data: { path: "public/index.html", size: content.length, sha256: "aa", encoding, content } });
+    const edit = (edits: unknown[], more = {}) => call("edit_code_file", { appObjectId: "app1", path: "public/index.html", edits, ...more });
+    const written = () => writes().at(-1)!.body as { path: string; content: string };
+
+    it("changes only what it was given, and takes the new text as it is", async () => {
+      inDraft(PAGE);
+      api.answers.set("PUT /apps/app1/code/files", { data: { version: 7, path: "public/index.html", action: "write", size: 50 } });
+      const text = (
+        await edit([
+          { old_text: "Books", new_text: "Our $& books, $1 each" },
+          { old_text: "each</h1>", new_text: "each!</h1>" },
+          { old_text: "<p>one</p>", new_text: "<p>two</p>", all: true },
+        ])
+      ).content[0]!.text;
+      expect(written()).toMatchObject({ path: "public/index.html", content: "<h1>Our $& books, $1 each!</h1>\n<p>two</p>\n<p>two</p>\n" });
+      expect(text).toContain("Changed public/index.html (3 changes");
+      expect(text).toContain("draft version 7");
+      expect(text).toContain("apply_code");
+    });
+
+    it("writes nothing when one change cannot be made, or nothing would change", async () => {
+      inDraft(PAGE);
+      const before = writes().length;
+      let result = await edit([{ old_text: "Books", new_text: "Films" }, { old_text: "missing", new_text: "x" }]);
+      expect(result.isError).toBe(true);
+      expect(result.content[0]!.text).toContain("Change 2 of 2: old_text is not in the file");
+
+      result = await edit([{ old_text: "<p>one</p>", new_text: "<p>two</p>" }]);
+      expect(result.isError).toBe(true);
+      expect(result.content[0]!.text).toContain("2 times (lines 2, 3)");
+
+      result = await edit([{ old_text: "Books", new_text: "Books" }]);
+      expect(result.content[0]!.text).toContain("already like this");
+      expect(writes().length).toBe(before);
+    });
+
+    it("keeps Windows line ends", async () => {
+      inDraft("a\r\nb\r\nc\r\n");
+      await edit([{ old_text: "a\nb", new_text: "a\nx\nb" }]);
+      expect(written().content).toBe("a\r\nx\r\nb\r\nc\r\n");
+    });
+
+    it("refuses a secret it would add, and not one that was there before", async () => {
+      const key = ["AKIA", "ABCDEFGHIJKLMNOP"].join("");
+      inDraft(PAGE);
+      const before = writes().length;
+      const result = await edit([{ old_text: "Books", new_text: key }]);
+      expect(result.isError).toBe(true);
+      expect(result.content[0]!.text).toContain("an AWS access key");
+      expect(result.content[0]!.text).not.toContain(key);
+      expect(writes().length).toBe(before);
+
+      inDraft(`${key}\n${PAGE}`);
+      expect((await edit([{ old_text: "Books", new_text: "Films" }])).isError).toBeFalsy();
+      expect(writes().length).toBe(before + 1);
+    });
+
+    it("starts from the repository's copy, and says when there is no file or it is not text", async () => {
+      api.answers.set("GET /apps/app1/code/files", new ErrorAnswer(404, { code: 330, message: "not in the draft" }));
+      api.answers.set("GET /apps/app1/code/base", { data: { path: "public/index.html", found: true, size: 40, encoding: "utf8", content: PAGE } });
+      const text = (await edit([{ old_text: "Books", new_text: "Films" }])).content[0]!.text;
+      expect(text).toContain("started from the repository's copy");
+      expect(written().content).toContain("<h1>Films</h1>");
+
+      const before = writes().length;
+      api.answers.set("GET /apps/app1/code/base", { data: { path: "public/index.html", found: false } });
+      expect((await edit([{ old_text: "a", new_text: "b" }])).content[0]!.text).toContain("write_code_file makes a new file");
+      api.answers.set("GET /apps/app1/code/base", new ErrorAnswer(409, { code: 330, message: "can't say" }));
+      expect((await edit([{ old_text: "a", new_text: "b" }])).content[0]!.text).toContain("could not say whether the repository has it");
+      inDraft("iVBORw0KGgo=", "base64");
+      expect((await edit([{ old_text: "i", new_text: "b" }])).content[0]!.text).toContain("is not text");
+      expect(writes().length).toBe(before);
+    });
   });
 
   it("adds a package to the package.json the app has, and touches nothing else in it", async () => {

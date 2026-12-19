@@ -1,6 +1,6 @@
 {
   "name": "sashido",
-  "version": "0.8.2",
+  "version": "0.9.0",
   "description": "Managed Parse Server backend that your assistant can create, deploy and debug: database, users, realtime, push, files, cloud code.",
   "mcpServers": {
     "sashido": {

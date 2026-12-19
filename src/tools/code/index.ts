@@ -5,6 +5,7 @@ import { SashidoClient } from "../../client/sashido.js";
 import { ToolContext, ToolServer } from "../../context.js";
 import { findFile, withPackage } from "./files.js";
 import { findSecrets, refusal } from "./secrets.js";
+import { registerCodeEdit } from "./edit.js";
 import { registerCodeFromPath } from "./fromPath.js";
 import { describeDraft, describeOperation, describePublishWaits, describeSettings, size } from "./format.js";
 
@@ -44,6 +45,7 @@ function report(op: CodeOperation): string {
 
 export function registerCodeTools(server: ToolServer, ctx: ToolContext): void {
   registerCodeFromPath(server, ctx);
+  registerCodeEdit(server, ctx);
   server.tool(
     "get_code_status",
     "The app's code draft: the files written through write_code_file that are not in the app's repository yet, what the draft removes, its size against the limits, and how the last load into the running app or restart went (with the error and the place in the code when it failed).",
@@ -116,7 +118,7 @@ export function registerCodeTools(server: ToolServer, ctx: ToolContext): void {
 
   server.tool(
     "write_code_file",
-    "Write a file of the app's server code (cloud/, e.g. cloud/main.js) or of its website (public/), or its package.json, into the app's code draft, whole. Nothing runs yet: apply_code loads the draft into the running app. The draft is kept outside the app's repository, so no GitHub account is needed. Server code runs with full access to the app's data: write what the person asked for. Never put a key, a password or another secret in a file: code reads it from process.env, and the person sets the variable in the SashiDo Dashboard (Runtime › Environment Variables), so its value never passes through you; a file that holds one is refused. In server code log with console.info, console.warn and console.error, which reach the app's logs (get_logs); console.log does not.",
+    "Write a file of the app's server code (cloud/, e.g. cloud/main.js) or of its website (public/), or its package.json, into the app's code draft, whole. For a file that is already there edit_code_file is faster: it sends only what changes. Nothing runs yet: apply_code loads the draft into the running app. The draft is kept outside the app's repository, so no GitHub account is needed. Server code runs with full access to the app's data: write what the person asked for. Never put a key, a password or another secret in a file: code reads it from process.env, and the person sets the variable in the SashiDo Dashboard (Runtime › Environment Variables), so its value never passes through you; a file that holds one is refused. In server code log with console.info, console.warn and console.error, which reach the app's logs (get_logs); console.log does not.",
     {
       appObjectId,
       path,

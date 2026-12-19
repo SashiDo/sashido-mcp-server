@@ -81,6 +81,7 @@ export const TOOL_POLICY: Record<string, ToolPolicy> = {
   wait_for_code: read("apps:read"),
   // server code can do anything with the app's data, so it has its own scope
   write_code_file: write("code:write"),
+  edit_code_file: write("code:write"),
   apply_code: write("code:write"),
   // reads the person's disk, so only where the server runs on their machine
   write_code_from_path: { ...write("code:write"), localOnly: true },
