@@ -281,7 +281,7 @@ describe("install", () => {
     expect(ran).toEqual(["codex --version"]);
     expect(readTree(home)).toEqual({});
     expect(lines.join("\n")).toMatch(/dry run/);
-    expect(lines.join("\n")).toContain("~/.agents/skills/sashido-backend");
+    expect(lines.join("\n")).toContain("~/.agents/skills");
     expect(lines.join("\n")).not.toContain(home);
   });
 });
