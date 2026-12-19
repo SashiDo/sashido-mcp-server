@@ -23,5 +23,7 @@ export interface ServerReport {
     shortened: boolean;
   } | null;
   variablesNotSet: Array<{ name: string; where: string; hasDefault: boolean }>;
+  /** files in the code draft: they may be loaded over the built code */
+  draftFiles?: string[];
   notRead: string[];
 }

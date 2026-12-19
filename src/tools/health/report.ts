@@ -16,6 +16,7 @@ const NAMES: Record<string, string> = {
   deployments: "its deployments",
   change: "what the last build changed",
   variablesNotSet: "the variables its code reads",
+  draft: "its code draft",
 };
 
 function engineLine(engine: ServerReport["engines"][number]): string {
@@ -74,6 +75,12 @@ export function formatServerReport(report: ServerReport, appName: string): strin
       report.variablesNotSet.map((v) => `- ${v.name} (${v.where})${v.hasDefault ? ", the code has a default for it" : ""}`),
     ),
     ...section("What the last build changed", report.change ? changeLines(report.change) : []),
+    ...section(
+      "Files in the code draft",
+      report.draftFiles && report.draftFiles.length
+        ? [`${report.draftFiles.join(", ")}. They may be loaded over the built code; get_code_status says so, read_code_file shows them.`]
+        : [],
+    ),
     ...section("What the containers print", output),
     ...section(
       "The last errors in the logs",
