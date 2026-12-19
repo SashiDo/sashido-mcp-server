@@ -1,44 +1,7 @@
 import { ToolContext, ToolServer } from "../../context.js";
 import { z } from "zod";
 import { SashidoClient } from "../../client/sashido.js";
-
-// SECURITY: Patterns that indicate sensitive env var names
-const SENSITIVE_PATTERNS = [
-  /key/i,
-  /secret/i,
-  /password/i,
-  /token/i,
-  /credential/i,
-  /api_key/i,
-  /apikey/i,
-  /private/i,
-  /auth/i,
-  /cert/i,
-  /database/i,
-  /mongodb/i,
-  /postgres/i,
-  /mysql/i,
-  /redis/i,
-  /aws/i,
-  /azure/i,
-  /gcp/i,
-  /stripe/i,
-  /twilio/i,
-  /sendgrid/i,
-];
-
-function isSensitiveEnvVar(name: string): boolean {
-  return SENSITIVE_PATTERNS.some((pattern) => pattern.test(name));
-}
-
-function redactEnvVars(
-  envVars: Array<{ name: string; value: string }>,
-): Array<{ name: string; value: string }> {
-  return envVars.map((env) => ({
-    name: env.name,
-    value: isSensitiveEnvVar(env.name) ? "[REDACTED]" : env.value,
-  }));
-}
+import { redactEnvVars } from "./sensitive.js";
 
 export function registerEnvTools(server: ToolServer, ctx: ToolContext): void {
   const getAuthFromRequest = (_args?: unknown, _extra?: unknown): string => ctx.token;
