@@ -1,5 +1,7 @@
 # Dependencies
-node_modules/
+# no trailing slash: a link named node_modules (a working copy that borrows
+# another's packages) is ignored too, not only a folder
+node_modules
 
 # Build output
 dist/
