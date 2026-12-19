@@ -14,14 +14,18 @@ const WHERE = "SashiDo Dashboard › the app › Coding with AI";
 /** One request, as the assistant should read it */
 export function describeRequest(request: AssistantRequest): string {
   const change = request.change || {};
-  const what =
-    request.kind === "secret"
-      ? `Secret ${request.name} for "${request.app.name}"`
-      : request.kind === "publish"
-        ? `Commit & Deploy of draft version ${change.version} of "${request.app.name}" (${(change.files || []).length} written, ${(change.deletes || []).length} removed)`
-        : request.kind === "rule"
-          ? `A rule for the memory of "${request.app.name}"`
-          : `Access to "${request.app.name}" (${request.app.objectId})`;
+  const app = `"${request.app.name}"`;
+  const whats: Record<AssistantRequest["kind"], string> = {
+    app_access: `Access to ${app} (${request.app.objectId})`,
+    secret: `Secret ${request.name} for ${app}`,
+    publish: `Commit & Deploy of draft version ${change.version} of ${app} (${(change.files || []).length} written, ${(change.deletes || []).length} removed)`,
+    rule: `A rule for the memory of ${app}`,
+    push: `A push to the users of ${app}`,
+    index: `An index on ${change.className} of ${app}`,
+    field_rule: `What the server of ${app} takes for ${change.className}.${change.field}`,
+    settings: `A change of ${(change.changes || []).map((c) => c.setting).join(", ") || "the settings"} in ${app}`,
+  };
+  const what = whats[request.kind] || `A request in ${app}`;
   const lines = [`${what}: ${request.state}.`, request.next, `Request: ${request.id}`];
   if (request.kind === "publish" && request.state === "approved" && change.operationId) {
     lines.splice(2, 0, `The operation that follows the commit: ${change.operationId}. wait_for_code with it says what the commit changed; wait_for_deployment says when the app serves it.`);
@@ -96,9 +100,9 @@ export function registerRequestTools(server: ToolServer, ctx: ToolContext): void
 
   server.tool(
     "get_request",
-    "How a request to the person stands (request_app_access, request_secret): waiting, approved, denied or expired, and what to do now. Do not call it in a loop: ask once after the person says they answered, or when you next need the app or the variable.",
+    "How a request to the person stands (request_app_access, request_secret, and whatever a tool said waits for them: a commit, an index, a change of settings): waiting, approved, denied or expired, and what to do now. Do not call it in a loop: ask once after the person says they answered, or when you next need the app or the variable.",
     {
-      requestId: z.string().describe("The request, from request_app_access or request_secret"),
+      requestId: z.string().describe("The request: the id the tool that asked gave you"),
     },
     async (args) => {
       const request = await ctx.sashido().getRequest(args.requestId);

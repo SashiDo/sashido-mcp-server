@@ -118,6 +118,19 @@ describe("app settings", () => {
     expect(text).not.toContain("s3cret");
   });
 
+  it("says that nothing changed while the person has not agreed", async () => {
+    api.answers.set("PATCH /apps/app1/settings", new ErrorAnswer(409, {
+      code: 330,
+      message: "Nothing changed yet: in this app the person agrees to it first. Waits for the person. Request: req7",
+    }));
+    const result = await call("update_app_settings", { appObjectId: "app1", liveQueries: { classes: ["Vote"] }, why: "The page updates by itself." });
+    const said = result.content[0]!.text;
+    expect(lastRequest("PATCH", "/apps/app1/settings")!.body).toEqual({ liveQueries: { classes: ["Vote"] }, why: "The page updates by itself." });
+    expect(said).toContain("Nothing changed yet");
+    expect(said).toContain("req7");
+    expect(said).not.toContain("Saved");
+  });
+
   it("says when nothing redeploys", async () => {
     api.answers.set("PATCH /apps/app1/settings", { data: { settings: VIEW, redeploys: false } });
     const result = await call("update_app_settings", { appObjectId: "app1", push: { clientPush: true } });

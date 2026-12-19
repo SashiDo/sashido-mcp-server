@@ -358,7 +358,7 @@ export interface PublishWaits {
 
 export interface AssistantRequest {
   id: string;
-  kind: 'app_access' | 'secret' | 'rule' | 'publish';
+  kind: 'app_access' | 'secret' | 'rule' | 'publish' | 'push' | 'index' | 'field_rule' | 'settings';
   state: 'waiting' | 'approved' | 'denied' | 'expired';
   app: { objectId: string; name: string };
   name?: string;
@@ -367,7 +367,18 @@ export interface AssistantRequest {
    * publish: the draft's version, the paths it writes and removes, and the
    * operation that follows the commit once the person saved it
    */
-  change?: { version?: number; files?: string[]; deletes?: string[]; operationId?: string };
+  change?: {
+    version?: number;
+    files?: string[];
+    deletes?: string[];
+    operationId?: string;
+    /** index, field_rule */
+    className?: string;
+    field?: string;
+    name?: string;
+    /** settings: each setting before and after */
+    changes?: Array<{ setting: string; from: unknown; to: unknown }>;
+  };
   expiresAt: string;
   /** What to say or do now, in the API's words */
   next: string;
@@ -719,8 +730,8 @@ export class SashidoClient {
     return response.data.data;
   }
 
-  async updateAppSettings(appObjectId: string, patch: SettingsPatch): Promise<SettingsUpdate> {
-    const response = await this.client.patch<{ data: SettingsUpdate }>(`/apps/${encodeURIComponent(appObjectId)}/settings`, patch);
+  async updateAppSettings(appObjectId: string, patch: SettingsPatch, why?: string): Promise<SettingsUpdate> {
+    const response = await this.client.patch<{ data: SettingsUpdate }>(`/apps/${encodeURIComponent(appObjectId)}/settings`, why ? { ...patch, why } : patch);
     return response.data.data;
   }
 
@@ -804,7 +815,7 @@ export class SashidoClient {
     return response.data.data;
   }
 
-  async setCustomDomain(appObjectId: string, body: { hostName: string; letsEncrypt?: boolean }): Promise<CustomDomain> {
+  async setCustomDomain(appObjectId: string, body: { hostName: string; letsEncrypt?: boolean; why?: string }): Promise<CustomDomain> {
     const response = await this.client.put<{ data: CustomDomain }>(`/apps/${encodeURIComponent(appObjectId)}/domain`, body);
     return response.data.data;
   }

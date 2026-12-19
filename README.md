@@ -208,7 +208,7 @@ For example: `https://mcp.sashido.io/mcp?read_only=true&apps=AbC123`
 | `code:write` | Write server code and a website into an app's code draft and load it into the running app, without the app's GitHub repository. Server code can do anything with the app's data |
 | `support:write` | Send a request to SashiDo support in your name, after you read it (about an app or none, e.g. a region on request) |
 | `env:read` / `env:write` | Environment variables |
-| `settings:read` / `settings:write` | App settings (login methods, multi-factor authentication, email, push, Live Queries, API options) and the custom domain. Secrets can be set, never read |
+| `settings:read` / `settings:write` | App settings (login methods, multi-factor authentication, email, push, Live Queries, API options) and the custom domain. Secrets can be set, never read. In most apps a change waits for you in the dashboard, under Coding with AI, Needs you; you can turn that off for each app |
 | `logs:read` | Logs |
 | `data:read` | Schema, objects, cloud code, push status, jobs, webhooks, advisor |
 | `data:write` | Change data and schema, call functions, write push drafts and send push, run jobs, webhooks |
