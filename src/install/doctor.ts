@@ -2,7 +2,8 @@ import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { SERVER_VERSION } from '../version.js';
 import { compareVersions } from '../upgrade/versions.js';
-import { Editor, MCP_URL, TOKEN_ENV, Shell, detectEditors, vscodeMcpFile, zedSettingsFile } from './index.js';
+import { Editor, MCP_URL, NPX, TOKEN_ENV, Shell, detectEditors, vscodeMcpFile, zedSettingsFile } from './index.js';
+import { claudeConnection } from './claudeConnection.js';
 
 /**
  * `npx @sashido/mcp-server doctor`: checks the whole setup from end to end
@@ -34,7 +35,7 @@ export interface DoctorOptions {
   vscode?: string | null;
 }
 
-const INSTALL = 'npx @sashido/mcp-server@latest install';
+const INSTALL = `${NPX} @sashido/mcp-server@latest install`;
 const MARK: Record<Level, string> = { ok: '✓', warn: '!', fail: '✗' };
 
 async function serverChecks(o: DoctorOptions): Promise<Check[]> {
@@ -108,12 +109,24 @@ function claudeChecks(o: DoctorOptions): Check[] {
   if (version && compareVersions(version, SERVER_VERSION) < 0) {
     return [{ level: 'warn', what: `Claude Code: the SashiDo plugin is version ${version}; ${SERVER_VERSION} is out.`, fix: `Run: ${INSTALL} --claude, then /reload-plugins in Claude Code` }];
   }
-  return [
-    {
-      level: 'ok',
-      what: `Claude Code: the SashiDo plugin is installed${version ? ` (version ${version})` : ''}. It signs in to SashiDo: if its tools are missing, run /mcp in Claude Code, choose sashido and sign in.`,
-    },
-  ];
+  const installed = `Claude Code: the SashiDo plugin is installed${version ? ` (version ${version})` : ''}`;
+  const now = claudeConnection(o.shell);
+  switch (now.state) {
+    case 'connected':
+      return [{ level: 'ok', what: `${installed} and signed in.` }];
+    case 'needsSignIn':
+      return [{ level: 'warn', what: `${installed}, and nobody has signed in yet.`, fix: `Run: ${INSTALL} --claude, or /mcp in Claude Code` }];
+    case 'heldUp':
+      return [
+        {
+          level: now.works ? 'warn' : 'fail',
+          what: `Claude Code uses an older SashiDo connection, "${now.by}", added with an access token${now.works ? '' : ' that does not work any more'}. The plugin's own sign-in waits behind it.`,
+          fix: `To sign in with the browser, run: ${now.remove}, then: ${INSTALL} --claude`,
+        },
+      ];
+    default:
+      return [{ level: 'ok', what: `${installed}. It signs in to SashiDo: if its tools are missing, run /mcp in Claude Code and sign in.` }];
+  }
 }
 
 function cursorChecks(o: DoctorOptions): Check[] {

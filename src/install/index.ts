@@ -4,6 +4,7 @@ import { homedir } from 'os';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { SERVER_VERSION } from '../version.js';
+import { claudeConnection } from './claudeConnection.js';
 
 /**
  * `npx @sashido/mcp-server install`: connects the editors on this machine
@@ -71,10 +72,22 @@ interface Manifest {
   editors: Editor[];
 }
 
+/** A command and its arguments as one line for cmd.exe. For our own arguments, which hold no % ^ & | < > */
+export function cmdLine(command: string, args: string[]): string {
+  const quoted = (text: string) => `"${text.replace(/"/g, '\\"')}"`;
+  // Node puts the whole line in one more pair of quotes for cmd.exe (/s /c)
+  return [command].concat(args).map(quoted).join(' ');
+}
+
+/** PowerShell refuses `npx` on many Windows machines (it is a script there); npx.cmd works everywhere on Windows */
+export const NPX = process.platform === 'win32' ? 'npx.cmd' : 'npx';
+
 const realShell: Shell = {
   // own: the program talks to the person itself (a sign-in), in this terminal
   run(command, args, env, own) {
-    const result = spawnSync(command, args, { encoding: 'utf8', env: { ...process.env, ...env }, timeout: RUN_MS, stdio: own ? 'inherit' : 'pipe' });
+    // a .cmd file is run by cmd.exe alone: started directly, Node refuses it
+    const byCmd = process.platform === 'win32' && /\.cmd$/i.test(command);
+    const result = spawnSync(byCmd ? cmdLine(command, args) : command, byCmd ? [] : args, { shell: byCmd, encoding: 'utf8', env: { ...process.env, ...env }, timeout: RUN_MS, stdio: own ? 'inherit' : 'pipe' });
     if (result.error) {
       return null;
     }
@@ -345,6 +358,18 @@ function installClaude(ctx: Ctx, update: boolean): boolean {
     ctx.log(`  One step is left, yours. ${inClaude}`);
     return true;
   }
+  const now = claudeConnection(ctx.shell);
+  if (now.state === 'connected') {
+    ctx.log('  Signed in already.');
+    return true;
+  }
+  if (now.state === 'heldUp') {
+    ctx.log(`  You already have a SashiDo connection in Claude Code, "${now.by}", added earlier with an access token. Claude Code uses that one, and the new sign-in waits behind it.`);
+    ctx.log(now.works ? '  It works, so you can keep it. To sign in with the browser instead:' : '  Its token does not work any more. To sign in with the browser:');
+    ctx.log(`    1. ${now.remove}`);
+    ctx.log(`    2. ${NPX} @sashido/mcp-server@latest install --claude`);
+    return true;
+  }
   ctx.log(`  claude mcp login ${CLAUDE_SERVER}`);
   const signedIn = ctx.shell.run('claude', ['mcp', 'login', CLAUDE_SERVER], undefined, true);
   if (signedIn && signedIn.status === 0) {
@@ -412,7 +437,8 @@ function installVsCode(ctx: Ctx, manifest: Manifest): boolean {
   if (!ctx.dryRun) {
     const result = ctx.shell.run(ctx.vscode, ['--add-mcp', entry]);
     if (!result || result.status !== 0) {
-      ctx.log(`  It failed${result ? `:\n${result.output}` : ''}`);
+      ctx.log(`  It failed${result && result.output ? `:\n${result.output}` : ': VS Code\'s command could not be started.'}`);
+      ctx.log(`  In VS Code: the Command Palette, "MCP: Add Server", HTTP, and give ${MCP_URL}`);
       return false;
     }
     const file = vscodeMcpFile(ctx.home);

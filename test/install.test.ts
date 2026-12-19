@@ -55,6 +55,7 @@ describe("install", () => {
       "claude plugin install sashido --marketplace sashido/sashido-mcp-server [CLAUDE_CODE_PLUGIN_PREFER_HTTPS]",
       "claude plugin marketplace update sashido [CLAUDE_CODE_PLUGIN_PREFER_HTTPS]",
       "claude plugin update sashido@sashido [CLAUDE_CODE_PLUGIN_PREFER_HTTPS]",
+      "claude mcp get plugin:sashido:sashido",
       "claude mcp login plugin:sashido:sashido",
     ]);
     expect(lines.join("\n")).toMatch(/Signed in/);
@@ -71,6 +72,7 @@ describe("install", () => {
     expect(ran).toEqual([
       "claude plugin marketplace update sashido [CLAUDE_CODE_PLUGIN_PREFER_HTTPS]",
       "claude plugin update sashido@sashido [CLAUDE_CODE_PLUGIN_PREFER_HTTPS]",
+      "claude mcp get plugin:sashido:sashido",
       "claude mcp login plugin:sashido:sashido",
     ]);
   });
@@ -324,7 +326,7 @@ describe("the command line", () => {
 
     present = ["claude"];
     expect(await runCommand(["install", "--claude"], options())).toBe(true);
-    expect(ran.length).toBe(4);
+    expect(ran.length).toBe(5);
   });
 
   it("leaves everything else to the server itself", async () => {
